@@ -518,6 +518,11 @@ def render_pump_operating_point_tab(dark_mode: bool = False) -> None:
                 legend=dict(orientation="h", y=-0.2), template="plotly_dark" if dark_mode else "plotly_white",
                 font=dict(family="Times New Roman, Times, serif", size=chart_font_size, color="#e6edf5" if dark_mode else "#111111"),
                 paper_bgcolor="#121d2c" if dark_mode else "white", plot_bgcolor="#121d2c" if dark_mode else "white",
+                hoverlabel=dict(
+                    font=dict(family="Times New Roman, Times, serif", size=max(chart_font_size + 4, 18)),
+                    bgcolor="#1c2e40" if dark_mode else "white",
+                    bordercolor="#5c6f82" if dark_mode else "#333333",
+                ),
             )
             fig.update_xaxes(showline=True, linecolor="#5c6f82" if dark_mode else "#333333", ticks="outside", gridcolor="#223349" if dark_mode else "#e4e4e4")
             fig.update_yaxes(showline=True, linecolor="#5c6f82" if dark_mode else "#333333", ticks="outside", gridcolor="#223349" if dark_mode else "#e4e4e4")
