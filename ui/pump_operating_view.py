@@ -312,9 +312,28 @@ def render_pump_operating_point_tab(dark_mode: bool = False) -> None:
     def system_head_fn(q: float) -> float:
         return float(np.interp(q, system_q, system_h))
 
+    flow_unit = st.session_state.get("pump_flow_unit", "L/s")
+    flow_scale = 60.0 if flow_unit == "L/min" else 1.0
+
+    def _q_disp(q_m3_s: float) -> float:
+        return q_m3_s * 1000.0 * flow_scale
+
+    def _fmt_q(q_l_s: float) -> str:
+        return f"{q_l_s * flow_scale:.2f} {flow_unit}"
+
+    system_losses = [sum(e.total_head_loss_m for e in p.segment_evaluations) for p in system_points]
+    system_velocities = [
+        "; ".join(f"{e.velocity_m_s:.2f}" for e in p.segment_evaluations) if p.segment_evaluations else "0.00"
+        for p in system_points
+    ]
+
     results = []
     fig = go.Figure()
-    fig.add_trace(go.Scatter(x=[q * 1000 for q in system_q], y=system_h, name="Sistema", line=dict(color="orange", width=3)))
+    fig.add_trace(go.Scatter(
+        x=[_q_disp(q) for q in system_q], y=system_h, name="Sistema", line=dict(color="orange", width=3),
+        customdata=list(zip(system_losses, system_velocities)),
+        hovertemplate=f"Q=%{{x:.2f}} {flow_unit}<br>H requerida=%{{y:.2f}} m<br>Pérdidas=%{{customdata[0]:.2f}} m<br>v tramo(s)=%{{customdata[1]}} m/s<extra></extra>",
+    ))
 
     nominal_shutoff_head_m = None
     for scenario in scenarios:
@@ -343,9 +362,11 @@ def render_pump_operating_point_tab(dark_mode: bool = False) -> None:
         op = solve_operating_point(pump_head_fn, system_head_fn, q_min=0.0, q_max=q_bound)
 
         q_plot = np.linspace(0, q_bound, 60)
-        fig.add_trace(
-            go.Scatter(x=q_plot * 1000, y=[pump_head_fn(q) for q in q_plot], name=scenario["label"], line=dict(dash="dot" if scenario["label"] != "Nominal" else "solid"))
-        )
+        fig.add_trace(go.Scatter(
+            x=[_q_disp(q) for q in q_plot], y=[pump_head_fn(q) for q in q_plot], name=scenario["label"],
+            line=dict(dash="dot" if scenario["label"] != "Nominal" else "solid"),
+            hovertemplate=f"Q=%{{x:.2f}} {flow_unit}<br>H bomba=%{{y:.2f}} m<extra>{scenario['label']}</extra>",
+        ))
 
         if op.found:
             if flat_efficiency_pct is not None:
@@ -355,7 +376,15 @@ def render_pump_operating_point_tab(dark_mode: bool = False) -> None:
                 pt_eta = [p.efficiency for p in curve.points]
                 eta = float(np.interp(op.flow_m3_s, pt_q, pt_eta))
             power = compute_power(fluid.density_kg_m3, op.flow_m3_s, op.head_m, eta, motor_efficiency_pct / 100.0)
-            fig.add_trace(go.Scatter(x=[op.flow_m3_s * 1000], y=[op.head_m], mode="markers", marker=dict(size=10), name=f"{scenario['label']} (operación)", showlegend=False))
+            op_hover = (
+                f"Q={_q_disp(op.flow_m3_s):.2f} {flow_unit}<br>H={op.head_m:.2f} m<br>"
+                f"η bomba={eta * 100:.1f}%<br>P eléctrica={power.electrical_power_w / 1000:.2f} kW"
+            )
+            fig.add_trace(go.Scatter(
+                x=[_q_disp(op.flow_m3_s)], y=[op.head_m], mode="markers", marker=dict(size=10),
+                name=f"{scenario['label']} (operación)", showlegend=False,
+                hovertext=[op_hover], hovertemplate="%{hovertext}<extra></extra>",
+            ))
             results.append(
                 {
                     "Escenario": scenario["label"],
@@ -391,11 +420,11 @@ def render_pump_operating_point_tab(dark_mode: bool = False) -> None:
             st.caption("📊 RESUMEN — se actualiza con cualquier dato que cambies, en cualquier paso")
             s1, s2, s3 = st.columns(3)
             if nominal:
-                s1.metric("Caudal", f"{nominal['Q (L/s)']:.2f} L/s")
+                s1.metric("Caudal", _fmt_q(nominal['Q (L/s)']))
                 s2.metric("Altura", f"{nominal['H (m)']:.2f} m")
                 s3.metric("Potencia hidráulica", f"{nominal['P hidráulica (kW)']:.2f} kW")
             elif no_pump_mode and design_eval is not None:
-                s1.metric("Caudal de diseño", f"{design_flow_l_s:.2f} L/s")
+                s1.metric("Caudal de diseño", _fmt_q(design_flow_l_s))
                 s2.metric("Altura adicional", f"{design_eval.total_head_m:.2f} m.c.a.")
                 s3.metric(
                     "Potencia hidráulica",
@@ -415,7 +444,7 @@ def render_pump_operating_point_tab(dark_mode: bool = False) -> None:
                 st.subheader("Punto de operación")
             if nominal:
                 flow, head, power = st.columns(3)
-                flow.metric("Caudal", f"{nominal['Q (L/s)']:.2f} L/s")
+                flow.metric("Caudal", _fmt_q(nominal['Q (L/s)']))
                 head.metric("Altura", f"{nominal['H (m)']:.2f} m")
                 power.metric("Potencia eléctrica", f"{nominal['P eléctrica (kW)']:.2f} kW")
                 summary_detail = evaluate_system(segments, nominal["Q (L/s)"] / 1000, static_head_m, fluid.density_kg_m3, fluid.viscosity_pa_s)
@@ -436,7 +465,7 @@ def render_pump_operating_point_tab(dark_mode: bool = False) -> None:
                 hf_total = sum(e.friction_head_loss_m for e in design_eval.segment_evaluations)
                 hs_total = sum(e.minor_head_loss_m for e in design_eval.segment_evaluations)
                 r1 = st.columns(3)
-                r1[0].metric("Caudal de diseño", f"{design_flow_l_s:.2f} L/s", help=f"{design_flow_l_s * 3.6:.3f} m³/h · {design_flow_l_s * 60:.1f} L/min")
+                r1[0].metric("Caudal de diseño", _fmt_q(design_flow_l_s), help=f"{design_flow_l_s:.4f} L/s · {design_flow_l_s * 3.6:.3f} m³/h · {design_flow_l_s * 60:.1f} L/min")
                 r1[1].metric("Desnivel geométrico", f"{desnivel_geometrico_m:.2f} m")
                 if p_disponible_bar or p_requerida_bar:
                     r1[2].metric("Ajuste por presión de borde", f"{delta_head_m:+.2f} m")
@@ -461,6 +490,10 @@ def render_pump_operating_point_tab(dark_mode: bool = False) -> None:
                     )
             else:
                 st.info("No hay un punto de equilibrio. Revisa la curva y el desnivel de tu sistema.")
+            st.radio(
+                "Unidad de caudal (gráfico y resúmenes)", ["L/s", "L/min"], horizontal=True, key="pump_flow_unit",
+                help="Cambia el caudal mostrado en el gráfico, el resumen de arriba y los resultados — sin tener que convertir a mano.",
+            )
             with st.expander("Formato y descarga de la gráfica"):
                 chart_title = st.text_input("Título de la gráfica", value="Curva de bombeo · BESB Piping", key="pump_chart_title")
                 style_a, style_b, style_c = st.columns(3)
@@ -480,7 +513,7 @@ def render_pump_operating_point_tab(dark_mode: bool = False) -> None:
                     trace.marker.color = palette[color_index % len(palette)]
             fig.update_layout(
                 title=dict(text=chart_title, x=0.5),
-                xaxis_title="Caudal (L/s)", yaxis_title="Altura (m)", height=480,
+                xaxis_title=f"Caudal ({flow_unit})", yaxis_title="Altura (m)", height=480,
                 margin=dict(l=25, r=25, t=70, b=60),
                 legend=dict(orientation="h", y=-0.2), template="plotly_dark" if dark_mode else "plotly_white",
                 font=dict(family="Times New Roman, Times, serif", size=chart_font_size, color="#e6edf5" if dark_mode else "#111111"),
@@ -492,7 +525,24 @@ def render_pump_operating_point_tab(dark_mode: bool = False) -> None:
                 "displaylogo": False,
                 "toImageButtonOptions": {"format": export_format, "filename": "BESB_Piping_curva", "width": 1600, "height": 1000, "scale": 2 if export_format == "png" else 1},
             })
-            st.caption("El cruce de las curvas indica el caudal y la altura de funcionamiento.")
+            st.caption("El cruce de las curvas indica el caudal y la altura de funcionamiento. Pasa el mouse sobre cualquier curva o el punto de operación para ver el detalle.")
+            with st.container(border=True):
+                st.caption("Resultado (mismo valor que arriba, repetido aquí para no tener que subir a mirarlo)")
+                if nominal:
+                    rc1, rc2, rc3 = st.columns(3)
+                    rc1.metric("Caudal", _fmt_q(nominal["Q (L/s)"]))
+                    rc2.metric("Altura", f"{nominal['H (m)']:.2f} m")
+                    rc3.metric("Potencia eléctrica", f"{nominal['P eléctrica (kW)']:.2f} kW")
+                elif no_pump_mode and design_eval is not None:
+                    rc1, rc2, rc3 = st.columns(3)
+                    rc1.metric("Caudal de diseño", _fmt_q(design_flow_l_s))
+                    rc2.metric("Altura adicional", f"{design_eval.total_head_m:.2f} m.c.a.")
+                    rc3.metric(
+                        "Potencia hidráulica",
+                        f"{hydraulic_power_w(fluid.density_kg_m3, design_flow_l_s / 1000.0, design_eval.total_head_m) / 1000:.2f} kW",
+                    )
+                else:
+                    st.caption("— sin punto de operación válido todavía —")
             demand_csv = "Q (L/s),H requerida (m)\n" + "\n".join(f"{q * 1000:.3f},{h:.3f}" for q, h in zip(system_q, system_h))
             st.download_button(
                 "📥 Descargar tabla de demanda del sistema (CSV)", data=demand_csv,
