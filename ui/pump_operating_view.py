@@ -25,8 +25,11 @@ from core.hydraulics.hdpe_catalog import load_hdpe_catalog, hdpe_pressure_limit
 from core.hydraulics.calculation_report import build_calculation_pdf
 from core.hydraulics.pumping_library import delete_case, get_library_config, get_owner_key, list_cases, save_case
 from core.hydraulics.requirements_import import build_session_state_updates, parse_requirements_csv
+import csv
 import hashlib
+import io
 import json
+import re
 from dataclasses import asdict
 from core.hydraulics.pipe_catalog import CLASSES, load_pexgol_catalog, catalog_provenance, allowed_pressure_bar
 
@@ -37,6 +40,7 @@ from core.hydraulics.minor_losses import FITTING_K_DISCREPANCIES, FITTING_K_TABL
 from core.hydraulics.npsh import DEFAULT_NPSH_SAFETY_MARGIN_M, check_npsh, npsh_available
 from core.hydraulics.operating_point import solve_operating_point
 from core.hydraulics.power import compute_power, hydraulic_power_w
+from core.hydraulics.pump_comparison import MAX_CANDIDATES, MAX_EXTRA_SPEEDS, PumpCandidate, compare_candidates, lowest_power_index
 from core.hydraulics.pressure_rating import PN_BAR_TABLE, build_shutoff_pressure_profile
 from core.hydraulics.surge import PIPE_ELASTIC_MODULUS_PA, WATER_BULK_MODULUS_PA, compute_surge
 from core.hydraulics.system_curve import PipeSegment, build_system_curve, evaluate_system, pressure_boundary_head_m, pressure_to_head_m
@@ -191,8 +195,10 @@ def render_pump_operating_point_tab(dark_mode: bool = False) -> None:
     # for the library's save/download/delete buttons) — Streamlit forbids
     # self-assigning those "trigger" widgets' session_state.
     _non_reassignable = {"pump_curve_editor", "pump_export", "pump_add_scenario", "pump_remove_scenario", "pump_pdf", "pump_demand_csv", "pump_req_upload"}
+    _non_reassignable |= {"pump_cmp_add", "pump_cmp_remove", "pump_cmp_csv"}
     for key in list(st.session_state):
-        if key.startswith("pump_") and "_lib_" not in key and key not in _non_reassignable:
+        # data_editor (pump_cmp_curve_<i>) tampoco admite reasignacion, igual que pump_curve_editor.
+        if key.startswith("pump_") and "_lib_" not in key and key not in _non_reassignable and not key.startswith("pump_cmp_curve_"):
             st.session_state[key] = st.session_state[key]
     st.text_input("Nombre del proyecto / caso", value="Mi sistema de bombeo", key="pump_project_name", max_chars=120)
     stages = ["1 · Líquido", "2 · Tuberías", "3 · Bomba", "4 · Resultados"]
@@ -255,6 +261,7 @@ def render_pump_operating_point_tab(dark_mode: bool = False) -> None:
         q_points, h_points, eta_points, degree = [], [], [], 0
         motor_efficiency_pct = flat_efficiency_pct = None
         scenarios = []
+        extra_candidates, main_pump_name, min_flow_l_s = [], "Bomba 1", 0.0
         design_flow_l_s = None
         if no_pump_mode:
             design_flow_l_s = st.number_input(
@@ -276,6 +283,8 @@ def render_pump_operating_point_tab(dark_mode: bool = False) -> None:
             motor_efficiency_pct = st.number_input("Eficiencia motor (%)", min_value=1.0, max_value=100.0, value=92.0, key="pump_eta_motor")
             with st.expander("Comparar velocidades y bombas en serie / paralelo"):
                 scenarios = _render_scenarios_section("pump")
+            with st.expander("Comparar con otras bombas candidatas (opcional)"):
+                extra_candidates, main_pump_name, min_flow_l_s = _render_candidates_section("pump_cmp", motor_efficiency_pct)
 
             if any(e is None for e in eta_points):
                 if any(e is not None for e in eta_points):
@@ -342,6 +351,7 @@ def render_pump_operating_point_tab(dark_mode: bool = False) -> None:
     ))
 
     nominal_shutoff_head_m = None
+    comparison_rows: list[dict] = []
     for scenario in scenarios:
         curve = _apply_scenario(base_curve, scenario)
         curve_q = [p.flow_m3_s for p in curve.points]
@@ -593,6 +603,12 @@ def render_pump_operating_point_tab(dark_mode: bool = False) -> None:
             if not no_pump_mode:
                 with st.expander("Comparación de escenarios VDF", expanded=len(results) > 1):
                     st.dataframe(results, use_container_width=True, hide_index=True)
+                if extra_candidates:
+                    comparison_rows = _render_pump_comparison(
+                        [_main_candidate(main_pump_name, base_curve, degree, motor_efficiency_pct, flat_efficiency_pct)] + extra_candidates,
+                        system_head_fn, system_q, system_h, fluid.density_kg_m3, min_flow_l_s,
+                        flow_unit, flow_scale, dark_mode, chart_font_family, text_color,
+                    )
             if any(catalog_rows):
                 st.caption("Catálogos · datos preliminares pendientes de revisión humana.")
 
@@ -659,7 +675,7 @@ def render_pump_operating_point_tab(dark_mode: bool = False) -> None:
             st.warning("Caso PRELIMINAR: contiene datos de catálogo pendientes de revisión.")
         st.markdown(_build_executive_summary(nominal, results, npsh_result, segments, velocity_checks, pressure_checks, surge_result, no_pump_mode=no_pump_mode, design_eval=design_eval, design_flow_l_s=design_flow_l_s))
 
-        _render_export_section("pump", fluid, segments, pn_labels, static_head_m, q_points, h_points, eta_points, degree, results, nominal, npsh_result, pressure_checks, surge_result, catalog_rows, fig, scenarios, desnivel_geometrico_m=desnivel_geometrico_m, p_disponible_bar=p_disponible_bar, p_requerida_bar=p_requerida_bar, no_pump_mode=no_pump_mode, design_flow_l_s=design_flow_l_s)
+        _render_export_section("pump", fluid, segments, pn_labels, static_head_m, q_points, h_points, eta_points, degree, results, nominal, npsh_result, pressure_checks, surge_result, catalog_rows, fig, scenarios, comparison_rows=comparison_rows, desnivel_geometrico_m=desnivel_geometrico_m, p_disponible_bar=p_disponible_bar, p_requerida_bar=p_requerida_bar, no_pump_mode=no_pump_mode, design_flow_l_s=design_flow_l_s)
 
 
 def _render_fluid_section(key_prefix: str) -> FluidProperties:
@@ -885,6 +901,216 @@ def _apply_scenario(base_curve: PumpCurve, scenario: dict) -> PumpCurve:
     return PumpCurve(points=curve.points, label=scenario["label"])
 
 
+_CANDIDATE_DEFAULT_ROWS = [
+    {"Q (L/s)": 0.0, "H (m)": 44.0, "eta (%)": 0.0},
+    {"Q (L/s)": 110.0, "H (m)": 38.0, "eta (%)": 0.0},
+    {"Q (L/s)": 240.0, "H (m)": 27.0, "eta (%)": 0.0},
+]
+
+
+def _parse_rpm_list(text: str) -> list[float]:
+    values = []
+    for token in re.split(r"[;,\s]+", (text or "").strip()):
+        if token:
+            values.append(float(token.replace(",", ".")))
+    return values
+
+
+def _render_candidates_section(key_prefix: str, default_motor_pct: float):
+    """Entradas de las bombas candidatas. Nunca llama a st.stop(): una bomba mal
+    cargada se omite con su error, el resto del calculo sigue funcionando."""
+    st.caption(
+        "Carga otras bombas con su propia curva Q–H y compáralas contra la MISMA curva del sistema. "
+        "La bomba de la curva principal (arriba) participa en la comparación con sus mismos datos y escenarios "
+        "de velocidad. Para cada bomba puedes indicar velocidades alternativas (VDF) y N bombas idénticas en "
+        "paralelo o serie."
+    )
+    main_name = st.text_input("Nombre de la bomba de la curva principal", value="Bomba 1", key=f"{key_prefix}_main_name", max_chars=40).strip()
+    n_extra = st.number_input("Bombas adicionales a comparar", min_value=0, max_value=MAX_CANDIDATES - 1, value=0, key=f"{key_prefix}_n")
+
+    def change_count(delta):
+        st.session_state[f"{key_prefix}_n"] = int(st.session_state[f"{key_prefix}_n"]) + delta
+
+    col_a, col_b = st.columns(2)
+    col_a.button("+ Añadir bomba", key=f"{key_prefix}_add", disabled=n_extra >= MAX_CANDIDATES - 1, on_click=change_count, args=(1,))
+    col_b.button("− Quitar última", key=f"{key_prefix}_remove", disabled=n_extra == 0, on_click=change_count, args=(-1,))
+
+    candidates: list[PumpCandidate] = []
+    for i in range(int(n_extra)):
+        with st.container(border=True):
+            name = st.text_input("Nombre de la bomba", value=f"Bomba {i + 2}", key=f"{key_prefix}_name_{i}", max_chars=40).strip()
+            st.caption("Puntos Q–H del fabricante (Q en L/s, H en m). eta (%) es opcional: o en TODOS los puntos o en ninguno (0 o vacío = no hay curva de eficiencia).")
+            edited = st.data_editor(_CANDIDATE_DEFAULT_ROWS, num_rows="dynamic", key=f"{key_prefix}_curve_{i}", use_container_width=True)
+            rows, problem = [], None
+            for r in edited:
+                q, h, e = r.get("Q (L/s)"), r.get("H (m)"), r.get("eta (%)")
+                if q is None and h is None:
+                    continue
+                if q is None or h is None:
+                    problem = "completa Q y H en cada fila de la curva, o elimina la fila incompleta."
+                    break
+                q, h = float(q), float(h)
+                if not (np.isfinite(q) and np.isfinite(h)) or q < 0 or h < 0:
+                    problem = "Q y H deben ser números finitos mayores o iguales a cero."
+                    break
+                if e is not None and (not np.isfinite(float(e)) or not 0 <= float(e) <= 100):
+                    problem = "la eficiencia debe estar entre 0 y 100 %."
+                    break
+                rows.append((q, h, float(e) if e else None))
+            if problem is None and (not rows or max(q for q, _, _ in rows) <= 0 or len({q for q, _, _ in rows}) != len(rows)):
+                problem = "ingresa caudales distintos, con al menos uno mayor que cero."
+            eta_values = [e for _, _, e in rows]
+            if problem is None and any(e is None for e in eta_values) and any(e is not None for e in eta_values):
+                problem = "curva de eficiencia incompleta: define eta para TODOS los puntos o para NINGUNO."
+
+            d1, d2, d3 = st.columns(3)
+            degree = _DEGREE_LABELS[d1.selectbox("Modelo de ajuste", list(_DEGREE_LABELS.keys()), index=2, key=f"{key_prefix}_degree_{i}")]
+            motor_pct = d2.number_input("Eficiencia motor (%)", min_value=1.0, max_value=100.0, value=float(default_motor_pct), key=f"{key_prefix}_motor_{i}")
+            flat_pct = None
+            if rows and all(e is None for e in eta_values):
+                flat_pct = d3.number_input("Eficiencia de bomba constante (%) — asumida", min_value=1.0, max_value=100.0, value=75.0, key=f"{key_prefix}_flat_{i}")
+            if problem is None and len(rows) < degree + 1:
+                problem = f"se necesitan al menos {degree + 1} puntos para un ajuste de grado {degree}."
+
+            v1, v2, v3, v4 = st.columns(4)
+            nominal_rpm = v1.number_input("Velocidad nominal (rpm)", min_value=1.0, value=2900.0, key=f"{key_prefix}_rpm_{i}")
+            rpm_text = v2.text_input("Otras velocidades (rpm, separadas por coma)", value="", key=f"{key_prefix}_rpms_{i}", help=f"Hasta {MAX_EXTRA_SPEEDS}. Ej.: 2600, 2300")
+            n_par = int(v3.number_input("N en paralelo", min_value=1, value=1, key=f"{key_prefix}_par_{i}"))
+            n_ser = int(v4.number_input("N en serie", min_value=1, value=1, key=f"{key_prefix}_ser_{i}"))
+            extra_rpms: tuple[float, ...] = ()
+            try:
+                parsed = _parse_rpm_list(rpm_text)
+                if len(parsed) > MAX_EXTRA_SPEEDS:
+                    problem = problem or f"máximo {MAX_EXTRA_SPEEDS} velocidades adicionales."
+                elif any(v <= 0 for v in parsed):
+                    problem = problem or "las velocidades deben ser mayores que cero."
+                else:
+                    extra_rpms = tuple(parsed)
+            except ValueError:
+                problem = problem or "no pude leer las velocidades; usa números separados por coma."
+            if problem:
+                st.error(f"{name or f'Bomba {i + 2}'}: {problem} Esta bomba no se incluye en la comparación.")
+                continue
+            candidates.append(
+                PumpCandidate(
+                    name=name,
+                    curve=PumpCurve(points=tuple(PumpCurvePoint(flow_m3_s=q / 1000.0, head_m=h, efficiency=(e / 100.0 if e is not None else None)) for q, h, e in rows), label=name),
+                    degree=degree, motor_efficiency=motor_pct / 100.0,
+                    flat_efficiency=(flat_pct / 100.0 if flat_pct is not None else None),
+                    nominal_rpm=nominal_rpm, extra_rpms=extra_rpms, n_parallel=n_par, n_series=n_ser,
+                )
+            )
+    min_flow_l_s = 0.0
+    if n_extra:
+        min_flow_l_s = st.number_input(
+            "Caudal mínimo requerido (L/s) — opcional", min_value=0.0, value=0.0, key=f"{key_prefix}_min_flow",
+            help="Si lo indicas, la tabla marca con ★ la opción de menor potencia eléctrica entre las que entregan al menos este caudal. Sin él no se marca ninguna: comparar potencia entre bombas que entregan caudales distintos no es justo.",
+        )
+    return candidates, main_name, min_flow_l_s
+
+
+def _main_candidate(name: str, base_curve: PumpCurve, degree: int, motor_pct: float, flat_pct: float | None) -> PumpCandidate:
+    """La bomba de la curva principal, con los mismos escenarios (rpm, paralelo, serie) de su seccion."""
+    n_extra = int(st.session_state.get("pump_n_scenarios", 0))
+    nominal_rpm = float(st.session_state["pump_rpm_nominal"]) if n_extra and "pump_rpm_nominal" in st.session_state else None
+    extra = tuple(float(st.session_state[f"pump_rpm_{i}"]) for i in range(n_extra) if f"pump_rpm_{i}" in st.session_state)
+    return PumpCandidate(
+        name=name or "Bomba 1", curve=base_curve, degree=degree, motor_efficiency=motor_pct / 100.0,
+        flat_efficiency=(flat_pct / 100.0 if flat_pct is not None else None),
+        nominal_rpm=nominal_rpm, extra_rpms=extra if nominal_rpm else (),
+        n_parallel=int(st.session_state.get("pump_n_parallel", 1)), n_series=int(st.session_state.get("pump_n_series", 1)),
+    )
+
+
+def _render_pump_comparison(candidates, system_head_fn, system_q, system_h, density, min_flow_l_s, flow_unit, flow_scale, dark_mode, font_family, text_color) -> list[dict]:
+    with st.expander("Comparación de bombas candidatas", expanded=True):
+        try:
+            res = compare_candidates(candidates, system_head_fn, density)
+        except ValueError as exc:
+            st.error(str(exc))
+            return []
+        q_required = min_flow_l_s / 1000.0 if min_flow_l_s > 0 else None
+        best = lowest_power_index(res, q_required) if q_required is not None else None
+        qcol = f"Q ({flow_unit})"
+        rows = []
+        for i, r in enumerate(res):
+            rows.append({
+                "★": "★" if i == best else "",
+                "Bomba": r.pump,
+                "Velocidad": r.scenario,
+                qcol: round(r.flow_m3_s * 1000 * flow_scale, 2) if r.flow_m3_s is not None and r.found else None,
+                "H (m)": round(r.head_m, 2) if r.found else None,
+                "η bomba (%)": round(r.efficiency * 100, 1) if r.efficiency is not None else None,
+                "% de η máx. de su curva": round(r.efficiency_vs_best * 100) if r.efficiency_vs_best is not None else None,
+                "P hidráulica (kW)": round(r.hydraulic_w / 1000, 2) if r.hydraulic_w is not None else None,
+                "P eléctrica (kW)": round(r.electrical_w / 1000, 2) if r.electrical_w is not None else None,
+                "Estado": r.status.split(":")[0] if not r.found else r.status,
+                "Observaciones": " ".join(r.warnings) if r.warnings else (r.status if not r.found else ""),
+            })
+        if all(r["% de η máx. de su curva"] is None for r in rows):
+            for r in rows:
+                del r["% de η máx. de su curva"]  # sin curva de eficiencia no hay nada que mostrar
+        if not any(r["★"] for r in rows):
+            for r in rows:
+                del r["★"]
+        st.dataframe(rows, use_container_width=True, hide_index=True)
+        if q_required is None:
+            st.caption("Indica un «Caudal mínimo requerido» en el paso 3 para que la tabla marque con ★ la opción de menor potencia que cumple. Sin ese dato no se elige ninguna: la bomba que entrega menos caudal siempre consume menos.")
+        elif best is None:
+            st.warning(f"Ninguna combinación entrega al menos {min_flow_l_s:g} L/s con el punto de operación dentro del rango de sus datos.")
+        else:
+            st.caption(f"★ = menor potencia eléctrica entre las combinaciones que entregan ≥ {min_flow_l_s:g} L/s y cuyo punto de operación está dentro del rango de sus datos. Es un criterio energético, no una selección de equipo: faltan NPSH, costo, rango de operación recomendado y disponibilidad.")
+        if any(r.extrapolated for r in res):
+            st.warning("Hay resultados fuera del rango de los datos de la bomba (extrapolación). Se excluyen del ★ y no deben usarse para comprar sin la curva del fabricante en ese rango.")
+
+        palette = ["#155A8A", "#0599A5", "#AA4586", "#A66A12", "#6B61AA", "#527A42"]
+        dashes = ["solid", "dot", "dash", "dashdot"]
+        pump_names = [c.name for c in candidates]
+        fig_c = go.Figure()
+        fig_c.add_trace(go.Scatter(
+            x=[q * 1000.0 * flow_scale for q in system_q], y=system_h, name="Sistema", line=dict(color="orange", width=3),
+            hovertemplate=f"Q=%{{x:.2f}} {flow_unit}<br>H requerida=%{{y:.2f}} m<extra></extra>",
+        ))
+        for r in res:
+            if r.fit is None or r.q_data_max_m3_s is None:
+                continue
+            color = palette[pump_names.index(r.pump) % len(palette)]
+            same_pump = [x for x in res if x.pump == r.pump]
+            dash = dashes[same_pump.index(r) % len(dashes)]
+            label = r.pump if len(same_pump) == 1 else f"{r.pump} · {r.scenario}"
+            q_plot = np.linspace(0, r.q_data_max_m3_s * 1.2, 60)
+            fig_c.add_trace(go.Scatter(
+                x=[q * 1000.0 * flow_scale for q in q_plot], y=[r.fit.evaluate(q) for q in q_plot], name=label,
+                line=dict(color=color, dash=dash), hovertemplate=f"{label}<br>Q=%{{x:.2f}} {flow_unit}<br>H bomba=%{{y:.2f}} m<extra></extra>",
+            ))
+            if r.found:
+                fig_c.add_trace(go.Scatter(
+                    x=[r.flow_m3_s * 1000.0 * flow_scale], y=[r.head_m], mode="markers", showlegend=False,
+                    marker=dict(size=10, color=color, symbol="x" if r.extrapolated else "circle"),
+                    hovertext=[f"{label}<br>Q={r.flow_m3_s * 1000.0 * flow_scale:.2f} {flow_unit}<br>H={r.head_m:.2f} m<br>η={r.efficiency * 100:.1f}%<br>P eléctrica={r.electrical_w / 1000:.2f} kW"],
+                    hovertemplate="%{hovertext}<extra></extra>",
+                ))
+        fig_c.update_layout(
+            title=dict(text="Comparación de bombas contra la curva del sistema", x=0.5, xanchor="center", xref="paper", font=dict(family=font_family, size=20, color=text_color)),
+            height=480, margin=dict(l=25, r=25, t=70, b=110),
+            legend=dict(orientation="h", x=0.5, xanchor="center", y=0.0, yref="container", yanchor="bottom", font=dict(family=font_family, size=14, color=text_color)),
+            template="plotly_dark" if dark_mode else "plotly_white",
+            font=dict(family=font_family, size=14, color=text_color),
+            paper_bgcolor="#121d2c" if dark_mode else "white", plot_bgcolor="#121d2c" if dark_mode else "white",
+            hoverlabel=dict(font=dict(family=font_family, size=16), bgcolor="#1c2e40" if dark_mode else "white"),
+            xaxis_title=f"Caudal ({flow_unit})", yaxis_title="Altura (m)",
+        )
+        st.plotly_chart(fig_c, use_container_width=True, theme=None, key="pump_comparison_chart", config={"displaylogo": False})
+        st.caption("Círculo = punto de operación dentro del rango de los datos; ✕ = extrapolado.")
+
+        buffer = io.StringIO()
+        writer = csv.DictWriter(buffer, fieldnames=list(rows[0].keys()))
+        writer.writeheader()
+        writer.writerows(rows)
+        st.download_button("📥 Descargar comparación (CSV)", data=buffer.getvalue(), file_name="BESB_Piping_comparacion_bombas.csv", mime="text/csv", key="pump_cmp_csv")
+        return rows
+
+
 def _render_npsh_section(key_prefix: str, fluid: FluidProperties, nominal: dict | None):
     with st.expander("Verificación NPSH (succión) — opcional"):
         st.caption(
@@ -1058,12 +1284,13 @@ def _render_surge_section(key_prefix, segments, fluid, nominal, catalog_rows=Non
         return result
 
 
-def _render_export_section(key_prefix, fluid, segments, pn_labels, static_head_m, q_points, h_points, eta_points, degree, results, nominal, npsh_result, pressure_checks, surge_result, catalog_rows=None, figure=None, scenarios=None, desnivel_geometrico_m=None, p_disponible_bar=0.0, p_requerida_bar=0.0, no_pump_mode=False, design_flow_l_s=None):
+def _render_export_section(key_prefix, fluid, segments, pn_labels, static_head_m, q_points, h_points, eta_points, degree, results, nominal, npsh_result, pressure_checks, surge_result, catalog_rows=None, figure=None, scenarios=None, comparison_rows=None, desnivel_geometrico_m=None, p_disponible_bar=0.0, p_requerida_bar=0.0, no_pump_mode=False, design_flow_l_s=None):
     st.subheader("Descarga tu memoria y los datos del caso")
     case = {
         "proyecto": st.session_state.get("pump_project_name", "Mi sistema de bombeo"),
         "eficiencia_motor_pct": st.session_state.get("pump_eta_motor",92.0),
         "configuracion_escenarios": scenarios or [],
+        "comparacion_bombas": comparison_rows or [],
         "fluido": {
             "nombre": fluid.name, "densidad_kg_m3": fluid.density_kg_m3, "viscosidad_pa_s": fluid.viscosity_pa_s,
             "temperatura_c": fluid.temperature_c, "fuente": fluid.source,

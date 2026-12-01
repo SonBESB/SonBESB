@@ -254,6 +254,38 @@ archivo ya aplicado no se vuelve a aplicar solo en cada rerun (se guarda su
 hash en `session_state`): el usuario puede editar los campos despues de
 importar sin que la importacion los pise de vuelta.
 
+## Comparacion de bombas candidatas
+
+Paso 3 ("Comparar con otras bombas candidatas") y paso 4 ("Comparacion de bombas candidatas").
+Modulo: `core/hydraulics/pump_comparison.py` (sin formulas nuevas: orquesta `fit_polynomial`,
+`scale_by_affinity`, `twin_parallel/series`, `solve_operating_point` y `compute_power`).
+
+* La bomba de la curva principal participa con sus mismos datos y escenarios (rpm, paralelo, serie);
+  se pueden agregar hasta 4 bombas mas, cada una con su curva Q-H, eficiencia (por punto o constante),
+  eficiencia de motor, velocidad nominal, hasta 3 velocidades alternativas y N en paralelo/serie.
+* Todas se evaluan contra la MISMA curva del sistema; la tabla y el grafico se actualizan con el
+  selector L/s <-> L/min. Se puede descargar la tabla en CSV y va dentro del JSON del caso
+  (`comparacion_bombas`).
+* Banderas de advertencia (no son decoracion, evitan decisiones malas):
+  * **Extrapolacion**: si el punto de operacion cae fuera del rango Q de los datos ingresados (ya con
+    la velocidad escalada) se marca y se excluye de la marca de "menor potencia". El ajuste polinomial
+    no es una medicion fuera de ese rango.
+  * **Eficiencia relativa**: si la curva trae eta por punto se informa eta/eta_max; bajo 75 % se avisa
+    que opera lejos de su mejor punto.
+  * **Sin interseccion / sin eficiencia / curva invalida / eficiencia <= 0**: se informa el motivo; nunca
+    se inventa un caudal.
+* La marca ★ (menor potencia electrica) solo aparece si el usuario indica un caudal minimo requerido,
+  y solo compite lo que lo entrega y no esta extrapolado. Sin ese dato la bomba que entrega menos
+  caudal siempre ganaria, que no es una comparacion justa. Es un criterio energetico, no una
+  seleccion de equipo: no considera NPSH, costo, rango de operacion recomendado ni disponibilidad.
+* Limitaciones: las leyes de afinidad trasladan la eficiencia sin recalcularla (aproximacion; la curva
+  del fabricante a esa rpm es mejor); N bombas en paralelo/serie se suponen identicas; el PDF de la
+  memoria todavia no incluye esta comparacion.
+
+Validacion: `tests/test_pump_comparison.py` contrasta contra solucion cerrada (bomba H = a - bQ^2,
+sistema H = Hs + kQ^2, con afinidad y N en paralelo/serie) y verifica que el nominal de una candidata
+coincide con la ruta de calculo principal.
+
 ## Libreria de calculos guardados (Supabase)
 
 Modulo `core/hydraulics/pumping_library.py`. Persiste casos (el mismo
