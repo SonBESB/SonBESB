@@ -332,7 +332,7 @@ Fuente: "Calpeda - Electrobombas centrifugas monobloc NM, NMS, NM4, NMS4", ed. 0
 
 A diferencia del catalogo VOGT, este trae **tablas numericas** ("Prestaciones", paginas 5-6, 8-10, 13-14, 16-18): la altura
 H a cada caudal para cada modelo y rodete, **incluida la altura de cierre (Q = 0)**, y el motor (kW). Son numeros impresos
-por el fabricante, no una digitalizacion de dibujos. Quedan: 81 modelos y 250 rodetes (NM 16, NMS 22, NM4 16, NMS4 27).
+por el fabricante, no una digitalizacion de dibujos (excepto la potencia y la eficiencia de la segunda etapa). Quedan: 81 modelos y 250 rodetes (NM 16, NMS 22, NM4 16, NMS4 27).
 
 * Un guion en la tabla significa "no especificado": la curva de cada rodete empieza en el primer caudal con valor; el valor a
   Q = 0 es la altura de cierre. Al cargar la bomba en el paso 3 se antepone ese punto (dato del fabricante, no
@@ -342,9 +342,17 @@ por el fabricante, no una digitalizacion de dibujos. Quedan: 81 modelos y 250 ro
   decreciente despues, tolerando el redondeo de 0,1 m; altura de cierre compatible con el primer tramo); y se eliminan las
   filas duplicadas que `pdfplumber` devuelve para 4 paginas (se detecto porque el selector mostraba cada rodete repetido).
   Verificado a mano contra la fila impresa NM 40/20A (cierre 57,5 m y 11 puntos) y contra el grafico de la pagina 22.
-* **Lo que este catalogo NO tiene en nuestros datos todavia:** eficiencia, potencia al eje, NPSH y diametros de rodete. Estan
-  en los graficos vectoriales de las paginas 20-35 (4 graficos por modelo) y no se han extraido; por eso estos modelos figuran
-  como `solo_curva_H`: el selector muestra Q, H y el motor del fabricante, pero no potencia electrica ni eficiencia.
+* **Segunda etapa: potencia y eficiencia desde los graficos (paginas 20-35).** Cada modelo tiene 4 graficos apilados (altura,
+  potencia, eficiencia, NPSH). Se calibran los ejes contra la rejilla y se siguen las curvas de potencia y de eficiencia. La
+  validacion es fisica: se prueban todas las parejas (curva de potencia, curva de eficiencia) del bloque y solo se acepta la que
+  cumple eta_dibujada = rho g Q H / P usando la altura EXACTA de la tabla (diferencia media <= 3 puntos porcentuales).
+  Resultado honesto: **19 de 250 rodetes (8 %) en 9 modelos** pasaron (diferencia media 1,2 pp; maxima 2,7 pp); 22 fueron
+  rechazados por la validacion y 47 no tenian curvas separables. Se leyeron 33 bloques de ~55: la geometria de los graficos
+  varia mucho entre paginas y en varios casos las curvas estan demasiado juntas para separarlas. Los rodetes sin validacion
+  conservan solo su altura (exacta) y su motor; el selector no les calcula potencia ni eficiencia.
+* **NPSH de Calpeda: NO incluido.** Se puede leer del grafico, pero no tiene un control cruzado independiente (la eficiencia si
+  lo tiene) y subestimar el NPSH requerido llevaria a un riesgo de cavitacion.
+* Diametros de rodete (Ø): solo los 11 que el catalogo imprime como texto junto a la letra del rodete en el grafico de altura.
 * Los rodetes se identifican por letra (A, B, C, D, S, AR...), tal como en las tablas.
 
 ## Libreria de calculos guardados (Supabase)

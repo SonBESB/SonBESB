@@ -48,7 +48,9 @@ def load_into_pump_form(model: CatalogModel, impeller: CatalogImpeller) -> None:
 
 
 def _model_label(m: CatalogModel) -> str:
-    return f"{m.model}" + ("" if m.status == "completo" else " (sin potencia)")
+    if m.status == "completo":
+        return m.model
+    return f"{m.model} (potencia en algunos rodetes)" if m.status == "parcial" else f"{m.model} (sin potencia)"
 
 
 def render_catalog_loader(key_prefix: str) -> None:
@@ -84,8 +86,8 @@ def render_catalog_loader(key_prefix: str) -> None:
             f"H: {imp.points[-1].h_m:.1f} a {max(p.h_m for p in imp.points):.1f} m · eficiencia máxima: {eta_txt}"
             + ("  \n" + " · ".join(extra) if extra else "")
         )
-        if model.status != "completo":
-            st.warning("Este modelo no tiene curva de potencia/eficiencia en nuestros datos: se carga la curva de altura, y tendrás que ingresar una eficiencia constante asumida.")
+        if not imp.has_efficiency:
+            st.warning("Este rodete no tiene curva de potencia/eficiencia validada en nuestros datos: se carga la curva de altura, y tendrás que ingresar una eficiencia constante asumida.")
         st.button("Cargar esta curva en la tabla de la bomba", key=f"{key_prefix}_cat_load", on_click=load_into_pump_form, args=(model, imp))
         if loaded:
             st.success(f"Cargada: {loaded.get('fabricante', 'VOGT')} {loaded['modelo']} · {loaded.get('rodete_texto', loaded['rodete'])} · {loaded['rpm']} rpm (catálogo p. {loaded['pagina']}). Puedes editar la tabla.")
@@ -118,7 +120,7 @@ def render_catalog_selector(
                                 help="Solo se listan los rodetes que entregan al menos este caudal en su punto de operación. 0 = sin filtro.")
         rpm_sel = c2.multiselect("Velocidades", [2900, 1450, 900], default=[2900, 1450], format_func=lambda r: f"{r} rpm", key=f"{key_prefix}_rpms")
         only_complete = c3.checkbox("Solo con potencia validada", value=False, key=f"{key_prefix}_complete",
-                                    help="Oculta los modelos de los que solo se pudo leer la curva de altura (sin potencia ni eficiencia).")
+                                    help="Oculta los rodetes de los que solo se pudo leer la curva de altura (sin potencia ni eficiencia validadas).")
         sort_label = st.radio("Ordenar por", list(_SORTS), horizontal=True, key=f"{key_prefix}_sort")
         if not rpm_sel or not maker_sel:
             st.info("Elige al menos un fabricante y una velocidad.")

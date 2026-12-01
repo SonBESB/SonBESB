@@ -15,8 +15,8 @@ Decisiones de diseno (cada una evita un error de seleccion):
   eta es propiedad de la bomba, la potencia para otra densidad se recalcula con rho real
   (P = rho g Q H / eta), no se copia la P2 del catalogo.
 * La curva de cada rodete se interpola linealmente entre sus puntos reales (sin ajuste polinomial).
-* Un modelo sin curva de potencia validada ("solo_curva_H") entrega Q y H pero NO potencia: no se
-  inventa una eficiencia.
+* Un rodete sin curva de potencia validada entrega Q y H pero NO potencia: no se inventa una eficiencia.
+  (Un modelo puede tener potencia validada solo para algunos de sus rodetes.)
 * Las curvas son de agua limpia a 20 C y 1 cSt: para liquidos viscosos hay que corregir H, Q y eta; aqui
   no se hace y se advierte.
 """
@@ -269,9 +269,9 @@ def select_pumps(
             continue
         if rpms and model.rpm not in rpms:
             continue
-        if not include_partial and model.status != "completo":
-            continue
         for imp in model.impellers:
+            if not include_partial and not imp.has_efficiency:
+                continue  # "solo con potencia validada": se decide por rodete (un modelo puede tener solo algunos)
             op, reason = operating_point_in_range(imp, system_head_fn)
             if op is None:
                 key = ("sin cruce en el rango recomendado (bomba sobrada: entrega mas que el sistema pide)" if reason == "sobrada"
@@ -295,8 +295,12 @@ def select_pumps(
                     motor = suggested_motor_kw(shaft)
                     if best < 0.85:
                         warnings.append(f"Opera al {best * 100:.0f} % de la eficiencia maxima de su curva.")
+                    if imp.motor_kw and shaft > imp.motor_kw + 1e-9:
+                        warnings.append(
+                            f"La potencia al eje ({shaft:.2f} kW) SUPERA el motor que el fabricante indica para este rodete ({imp.motor_kw:g} kW)."
+                        )
             else:
-                warnings.append("Sin curva de potencia validada para este modelo: no se calcula potencia ni eficiencia.")
+                warnings.append("Sin curva de potencia validada para este rodete: no se calcula potencia ni eficiencia.")
             if model.status != "completo":
                 pass  # el aviso ya viene en model.warnings
             rows.append(

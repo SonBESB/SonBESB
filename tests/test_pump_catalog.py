@@ -174,17 +174,18 @@ def test_required_flow_filters_and_reports_what_was_discarded():
     assert all(r.flow_excess_pct >= -1e-6 for r in filtered.rows)
 
 
-def test_partial_models_give_flow_and_head_but_no_power_or_efficiency():
-    partial = select_pumps(CATALOG, _system, RHO).rows
-    solo_h = [r for r in partial if r.model.status != "completo"]
-    assert solo_h, "debe haber modelos solo con curva H en este caso"
+def test_impellers_without_validated_power_give_flow_and_head_but_no_power_or_efficiency():
+    rows = select_pumps(CATALOG, _system, RHO).rows
+    solo_h = [r for r in rows if not r.impeller.has_efficiency]
+    assert solo_h, "debe haber rodetes solo con curva H en este caso"
     for r in solo_h:
         assert r.efficiency is None and r.electrical_kw is None and r.motor_kw is None
         assert any("Sin curva de potencia" in w for w in r.warnings)
     complete_only = select_pumps(CATALOG, _system, RHO, include_partial=False).rows
+    assert complete_only and all(r.impeller.has_efficiency for r in complete_only)
     with_power = [r for r in complete_only if r.electrical_kw is not None]
     assert len(with_power) >= 0.9 * len(complete_only)
-    # si falta potencia en un modelo completo es porque el cruce cae fuera del tramo con eficiencia, y se avisa
+    # si falta potencia es porque el cruce cae fuera del tramo con eficiencia, y se avisa
     for r in complete_only:
         if r.electrical_kw is None:
             assert any("fuera del tramo con eficiencia" in w for w in r.warnings)
@@ -248,7 +249,7 @@ def test_calpeda_table_values_match_the_printed_table_exactly():
     printed = {15.0: 57.5, 16.8: 57.0, 18.9: 56.3, 21.0: 55.5, 24.0: 54.3, 27.0: 52.7, 30.0: 50.7, 33.0: 48.0, 37.8: 42.2, 39.0: 40.4, 42.0: 35.2}
     assert {p.q_m3_h: p.h_m for p in imp.points} == printed
     assert imp.recommended_range_m3_h == (15.0, 42.0)
-    assert all(p.eta is None for p in imp.points)  # las tablas no traen eficiencia: no se inventa
+    # la ALTURA es la de la tabla impresa, sin tocar, aunque el rodete tenga eficiencia leida de los graficos
 
 
 def test_calpeda_dashes_in_the_table_mean_the_point_is_not_specified():
@@ -262,7 +263,7 @@ def test_every_calpeda_impeller_has_shutoff_motor_and_sane_flow_points():
     assert len(CALPEDA) >= 75 and sum(len(m.impellers) for m in CALPEDA) >= 240
     assert {m.series for m in CALPEDA} == {"NM", "NMS", "NM4", "NMS4"}
     for m in CALPEDA:
-        assert m.status == "solo_curva_H"
+        assert m.status in ("solo_curva_H", "parcial", "completo")
         for imp in m.impellers:
             assert imp.shutoff_head_m and imp.shutoff_head_m > 0
             assert imp.motor_kw and imp.motor_kw > 0
@@ -273,9 +274,27 @@ def test_selector_includes_calpeda_without_inventing_power_but_with_the_catalog_
     rows = [r for r in select_pumps(CATALOG, _system, RHO).rows if r.model.manufacturer == "Calpeda"]
     assert rows
     for r in rows:
-        assert r.efficiency is None and r.electrical_kw is None
         assert r.catalog_motor_kw and r.catalog_motor_kw > 0
-        assert any("potencia" in w for w in r.warnings)
+        if not r.impeller.has_efficiency:
+            assert r.efficiency is None and r.electrical_kw is None
+            assert any("potencia" in w for w in r.warnings)
+
+
+def test_calpeda_efficiency_exists_only_where_it_passed_the_physical_cross_check():
+    """eta dibujada vs rho g Q H/P con la altura EXACTA de la tabla: media <= 3 pp y ningun punto absurdo."""
+    with_eta = [(m, i) for m in CALPEDA for i in m.impellers if i.has_efficiency]
+    assert len(with_eta) >= 10
+    for m, imp in with_eta:
+        diffs = []
+        for p in imp.eta_points:
+            assert p.p2_kw and p.p2_kw > 0 and 0.05 < p.eta < 0.90, (m.key, imp.label)
+            derived = 1000.0 * GRAVITY_M_S2 * (p.q_m3_h / 3600.0) * p.h_m / (p.p2_kw * 1000.0)
+            diffs.append(abs(derived - p.eta) * 100)
+        assert sum(diffs) / len(diffs) <= 3.0, (m.key, imp.label)
+        assert max(diffs) <= 8.0, (m.key, imp.label)
+        assert imp.motor_kw >= max(p.p2_kw for p in imp.eta_points) * 0.8  # el motor del fabricante cubre la potencia leida
+    # sin NPSH de Calpeda: no tiene control cruzado y subestimarlo seria peligroso
+    assert all(not m.npsh for m in CALPEDA)
 
 
 def test_manufacturer_filter_restricts_the_selection():
@@ -288,17 +307,23 @@ def test_manufacturer_filter_restricts_the_selection():
 
 
 def test_table_rows_for_the_app_include_the_manufacturers_shutoff_head():
-    cal = next(i for i in _calpeda("NM 40/20", 2900).impellers if i.label == "A")
+    # rodete sin eficiencia: se antepone la altura de cierre (dato del fabricante, no extrapolacion)
+    cal = next(i for m in CALPEDA for i in m.impellers if not i.has_efficiency and i.shutoff_head_m)
     rows = to_pump_points(cal)
-    assert rows[0] == {"Q (L/s)": 0.0, "H (m)": 57.5, "eta (%)": 0.0}  # dato del fabricante, no extrapolacion
+    assert rows[0] == {"Q (L/s)": 0.0, "H (m)": round(cal.shutoff_head_m, 2), "eta (%)": 0.0}
     assert len(rows) == len(cal.points) + 1
+    # rodete CON eficiencia: la app exige eta en todos los puntos, asi que no se antepone un Q = 0 sin eficiencia
+    with_eta = next(i for m in CALPEDA for i in m.impellers if i.has_efficiency)
+    rows_eta = to_pump_points(with_eta)
+    assert all(r["Q (L/s)"] > 0 and r["eta (%)"] > 0 for r in rows_eta)
     vogt_rows = to_pump_points(_model("32-125.1", 2900).impellers[0])
     assert all(r["Q (L/s)"] > 0 for r in vogt_rows)  # el catalogo VOGT no trae cierre
 
 
 def test_calpeda_labels_are_readable():
-    imp = next(i for i in _calpeda("NM 40/20", 2900).impellers if i.label == "A")
-    assert imp.display == "rodete A"  # fase 1: sin diametro leido de las curvas
+    imps = {i.label: i for i in _calpeda("NM 40/20", 2900).impellers}
+    assert imps["A"].display in ("rodete A", "A (Ø204 mm)")
+    assert imps["B"].display == "B (Ø195 mm)"  # diametro leido del texto del grafico ("B Ø 195")
     assert _model("32-125.1", 2900).impellers[0].display == "140 mm"
 
 
@@ -315,3 +340,25 @@ def test_no_impeller_is_listed_twice_in_any_catalog():
     rows = select_pumps(CATALOG, _system, RHO).rows
     keys = [(r.model.manufacturer, r.model.model, r.model.rpm, r.impeller.label) for r in rows]
     assert len(keys) == len(set(keys))
+
+
+def test_warns_when_shaft_power_exceeds_the_manufacturers_motor():
+    """Regresion: en un sistema pequeno, NM 40/20 rodete D pedia 4,1 kW al eje y su motor de catalogo es de 4,0 kW."""
+    rows = [r for r in select_pumps(CATALOG, _system, RHO, manufacturers=("Calpeda",)).rows if r.shaft_kw is not None]
+    assert rows
+    for r in rows:
+        exceeds = r.shaft_kw > r.catalog_motor_kw + 1e-9
+        assert exceeds == any("SUPERA el motor" in w for w in r.warnings), (r.model.key, r.impeller.label)
+    # el sistema donde se observo: 120 m de tuberia de 96,8 mm, 10 % de accesorios y 27,82 m de desnivel efectivo (caso OT-120)
+    import numpy as np
+    from core.hydraulics.system_curve import PipeSegment, build_system_curve
+
+    seg = [PipeSegment(label="T1", length_m=120.0, inside_diameter_mm=96.8, roughness_mm=0.0015, minor_loss_fraction=0.10)]
+    pts = build_system_curve(seg, 27.82, 998.2, 1.002e-3, np.linspace(0, 0.02, 60).tolist())
+    sq, sh = [p.flow_m3_s for p in pts], [p.total_head_m for p in pts]
+    small = lambda q: float(np.interp(q, sq, sh))
+    rows = [r for r in select_pumps(CATALOG, small, 998.2, manufacturers=("Calpeda",)).rows if r.shaft_kw is not None]
+    over = [r for r in rows if any("SUPERA el motor" in w for w in r.warnings)]
+    assert over, "en este sistema al menos un rodete debe superar su motor de catalogo"
+    nm4020d = next(r for r in rows if r.model.model == "NM 40/20" and r.impeller.label == "D")
+    assert nm4020d.shaft_kw > 4.0 and nm4020d.catalog_motor_kw == 4.0

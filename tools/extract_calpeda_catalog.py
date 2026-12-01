@@ -164,7 +164,97 @@ def extract_tables(pdf_path: str):
     return rows, problems
 
 
-def build_catalog(pdf_path: str) -> dict:
+CURVE_PAGES = range(20, 36)
+ETA_TOLERANCE_PP = 3.0  # diferencia media admitida entre eta dibujada y eta derivada (puntos porcentuales)
+MIN_VALIDATION_POINTS = 4
+
+
+def _interp(pts, q):
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        if x0 <= q <= x1:
+            return y0 if x1 == x0 else y0 + (y1 - y0) * (q - x0) / (x1 - x0)
+    return None
+
+
+def _validate_impeller(h_points, p_curve, eta_curve, rho=1000.0, g=9.80665):
+    """eta dibujada (%) vs rho*g*Q*H_tabla/P. Devuelve (diferencia media pp, n puntos, puntos aceptados)."""
+    accepted, diffs = [], []
+    for q, h in h_points:
+        p = _interp(p_curve, q)
+        e = _interp(eta_curve, q)
+        if p is None or e is None or p <= 0:
+            continue
+        derived = 100.0 * rho * g * (q / 3600.0) * h / (p * 1000.0)
+        diffs.append(abs(derived - e))
+        accepted.append((q, p, e))
+    if not diffs:
+        return None, 0, []
+    return sum(diffs) / len(diffs), len(diffs), accepted
+
+
+def enrich_with_curves(pdf, groups: dict) -> dict:
+    """Agrega potencia, eficiencia, NPSH y diametros desde los graficos. Devuelve estadisticas de la validacion."""
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import extract_calpeda_curves as C
+
+    stats = {"bloques": 0, "rodetes_validados": 0, "rodetes_rechazados": 0, "rodetes_sin_curvas": 0, "diferencias_pp": [], "rechazos": []}
+    for page_no in CURVE_PAGES:
+        page = pdf.pages[page_no - 1]
+        text = page.extract_text() or ""
+        rpm = 2900 if "2900" in text else 1450 if "1450" in text else None
+        if rpm is None:
+            continue
+        words = C.merge_digit_words(page.extract_words())
+        for block in C.organize_blocks(C.find_charts(page)):
+            title = C.block_title(words, block)
+            res, problems = C.extract_block_curves(page, words, block)
+            if title is None or res is None or problems:
+                continue
+            stats["bloques"] += 1
+            dn, size = title
+            if not dn.isdigit():
+                continue
+            fams = ("NM", "NMS") if rpm == 2900 else ("NM4", "NMS4")
+            targets = [g for k, g in groups.items() if k[0] in fams and k[1] == int(dn) and k[2] == size and k[3] == rpm]
+            # NPSH: NO se incorpora. Se lee del grafico, pero no tiene un control cruzado independiente (a diferencia de eta,
+            # que se valida contra rho*g*Q*H/P), y subestimar el NPSH requerido llevaria a un riesgo de cavitacion.
+            for g in targets:
+                for imp in g["rodetes"]:
+                    letter = imp["etiqueta"]
+                    if res["diam"].get(letter):
+                        imp["diametro_mm"] = res["diam"][letter]
+                    h_pts = [(pt["q_m3_h"], pt["h_m"]) for pt in imp["puntos"]]
+                    # Se prueban TODAS las parejas (curva de potencia, curva de eficiencia) del bloque y se acepta la que
+                    # cumple la fisica con la altura EXACTA de la tabla: eta_dibujada = rho g Q H / P.
+                    tr = res.get("_tracks", {})
+                    best = None
+                    for p_c in tr.get("P", []):
+                        for e_c in tr.get("ETA", []):
+                            diff, n, accepted = _validate_impeller(h_pts, p_c, e_c)
+                            if diff is not None and n >= MIN_VALIDATION_POINTS and (best is None or diff < best[0]):
+                                best = (diff, n, accepted)
+                    if best is None:
+                        stats["rodetes_sin_curvas"] += 1
+                        continue
+                    diff, n, accepted = best
+                    if diff > ETA_TOLERANCE_PP:
+                        stats["rodetes_rechazados"] += 1
+                        stats["rechazos"].append((g["modelo"], letter, round(diff, 1), n))
+                        continue
+                    by_q = {q: (p, e) for q, p, e in accepted}
+                    for pt in imp["puntos"]:
+                        if pt["q_m3_h"] in by_q:
+                            pt["p2_kw"] = round(by_q[pt["q_m3_h"]][0], 3)
+                            pt["eta_pct"] = round(by_q[pt["q_m3_h"]][1], 1)
+                    imp["control_eficiencia_pp"] = round(diff, 2)
+                    stats["rodetes_validados"] += 1
+                    stats["diferencias_pp"].append(diff)
+    return stats
+
+
+def build_catalog(pdf_path: str, with_curves: bool = True) -> dict:
     rows, problems = extract_tables(pdf_path)
     # pdfplumber devuelve algunas tablas (paginas 9, 10, 17, 18) dos veces: se eliminan los duplicados EXACTOS;
     # dos filas con la misma clave pero datos distintos serian un error real y se reportan.
@@ -198,8 +288,29 @@ def build_catalog(pdf_path: str) -> dict:
             "rango_recomendado_m3_h": [pts[0][0], pts[-1][0]],
             "puntos": [{"q_m3_h": q, "h_m": h} for q, h in pts],
         })
+    stats = None
+    if with_curves:
+        with pdfplumber.open(pdf_path) as pdf:
+            stats = enrich_with_curves(pdf, groups)
+    for g in groups.values():
+        n_eta = sum(1 for r in g["rodetes"] if sum(1 for p in r["puntos"] if "eta_pct" in p) >= 3)
+        if n_eta == len(g["rodetes"]):
+            g["estado"], g["avisos"] = "completo", []
+        elif n_eta:
+            g["estado"] = "parcial"
+            g["avisos"] = [f"Potencia y eficiencia validadas solo para {n_eta} de {len(g['rodetes'])} rodetes."]
+        g["control_de_calidad"] = {"rodetes_con_eficiencia": n_eta, "rodetes": len(g["rodetes"])}
     models = [g for g in groups.values() if g["rodetes"]]
-    return {"fuente": SOURCE, "modelos": models, "paginas_pendientes": [], "problemas_de_extraccion": problems}
+    cat = {"fuente": SOURCE, "modelos": models, "paginas_pendientes": [], "problemas_de_extraccion": problems}
+    if stats:
+        d = stats["diferencias_pp"]
+        cat["control_de_curvas"] = {
+            "bloques_leidos": stats["bloques"], "rodetes_validados": stats["rodetes_validados"],
+            "rodetes_rechazados": stats["rodetes_rechazados"], "rodetes_sin_curvas": stats["rodetes_sin_curvas"],
+            "diferencia_media_eta_pp": round(sum(d) / len(d), 2) if d else None, "diferencia_max_eta_pp": round(max(d), 2) if d else None,
+            "tolerancia_pp": ETA_TOLERANCE_PP, "rechazados": stats["rechazos"][:60],
+        }
+    return cat
 
 
 def main() -> None:
@@ -210,6 +321,8 @@ def main() -> None:
     cat = build_catalog(args.pdf)
     n_imp = sum(len(m["rodetes"]) for m in cat["modelos"])
     print(f"{len(cat['modelos'])} modelos, {n_imp} rodetes, {len(cat['problemas_de_extraccion'])} problemas")
+    if cat.get("control_de_curvas"):
+        print("curvas:", {k: v for k, v in cat["control_de_curvas"].items() if k != "rechazados"})
     for p in cat["problemas_de_extraccion"]:
         print("  -", p)
     if args.out:

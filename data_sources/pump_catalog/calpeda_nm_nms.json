@@ -16,11 +16,14 @@
    "rpm": 2900,
    "polos": 2,
    "pagina": 5,
-   "estado": "solo_curva_H",
+   "estado": "parcial",
    "avisos": [
-    "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
+    "Potencia y eficiencia validadas solo para 1 de 3 rodetes."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 1,
+    "rodetes": 3
+   },
    "rodetes": [
     {
      "etiqueta": "F",
@@ -139,49 +142,70 @@
      "puntos": [
       {
        "q_m3_h": 15.0,
-       "h_m": 22.0
+       "h_m": 22.0,
+       "p2_kw": 1.491,
+       "eta_pct": 61.7
       },
       {
        "q_m3_h": 16.8,
-       "h_m": 21.8
+       "h_m": 21.8,
+       "p2_kw": 1.568,
+       "eta_pct": 64.5
       },
       {
        "q_m3_h": 18.9,
-       "h_m": 21.5
+       "h_m": 21.5,
+       "p2_kw": 1.649,
+       "eta_pct": 67.5
       },
       {
        "q_m3_h": 21.0,
-       "h_m": 21.0
+       "h_m": 21.0,
+       "p2_kw": 1.726,
+       "eta_pct": 70.8
       },
       {
        "q_m3_h": 24.0,
-       "h_m": 20.1
+       "h_m": 20.1,
+       "p2_kw": 1.823,
+       "eta_pct": 73.5
       },
       {
        "q_m3_h": 27.0,
-       "h_m": 19.1
+       "h_m": 19.1,
+       "p2_kw": 1.91,
+       "eta_pct": 75.0
       },
       {
        "q_m3_h": 30.0,
-       "h_m": 17.9
+       "h_m": 17.9,
+       "p2_kw": 1.979,
+       "eta_pct": 75.1
       },
       {
        "q_m3_h": 33.0,
-       "h_m": 16.4
+       "h_m": 16.4,
+       "p2_kw": 2.038,
+       "eta_pct": 74.5
       },
       {
        "q_m3_h": 37.8,
-       "h_m": 13.9
+       "h_m": 13.9,
+       "p2_kw": 2.115,
+       "eta_pct": 70.7
       },
       {
        "q_m3_h": 39.0,
-       "h_m": 13.2
+       "h_m": 13.2,
+       "p2_kw": 2.13,
+       "eta_pct": 69.0
       },
       {
        "q_m3_h": 42.0,
        "h_m": 11.4
       }
-     ]
+     ],
+     "control_eficiencia_pp": 1.61
     }
    ],
    "npsh": []
@@ -196,7 +220,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 3
+   },
    "rodetes": [
     {
      "etiqueta": "C",
@@ -388,11 +415,14 @@
    "rpm": 2900,
    "polos": 2,
    "pagina": 5,
-   "estado": "solo_curva_H",
+   "estado": "parcial",
    "avisos": [
-    "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
+    "Potencia y eficiencia validadas solo para 4 de 5 rodetes."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 4,
+    "rodetes": 5
+   },
    "rodetes": [
     {
      "etiqueta": "D",
@@ -409,41 +439,58 @@
      "puntos": [
       {
        "q_m3_h": 15.0,
-       "h_m": 39.0
+       "h_m": 39.0,
+       "p2_kw": 3.177,
+       "eta_pct": 48.7
       },
       {
        "q_m3_h": 16.8,
-       "h_m": 38.1
+       "h_m": 38.1,
+       "p2_kw": 3.329,
+       "eta_pct": 51.4
       },
       {
        "q_m3_h": 18.9,
-       "h_m": 37.0
+       "h_m": 37.0,
+       "p2_kw": 3.492,
+       "eta_pct": 54.1
       },
       {
        "q_m3_h": 21.0,
-       "h_m": 35.6
+       "h_m": 35.6,
+       "p2_kw": 3.642,
+       "eta_pct": 55.5
       },
       {
        "q_m3_h": 24.0,
-       "h_m": 33.3
+       "h_m": 33.3,
+       "p2_kw": 3.828,
+       "eta_pct": 55.4
       },
       {
        "q_m3_h": 27.0,
-       "h_m": 30.5
+       "h_m": 30.5,
+       "p2_kw": 3.985,
+       "eta_pct": 55.0
       },
       {
        "q_m3_h": 30.0,
-       "h_m": 26.9
+       "h_m": 26.9,
+       "p2_kw": 4.121,
+       "eta_pct": 52.9
       },
       {
        "q_m3_h": 33.0,
-       "h_m": 22.7
+       "h_m": 22.7,
+       "p2_kw": 4.218,
+       "eta_pct": 47.4
       },
       {
        "q_m3_h": 37.8,
        "h_m": 14.0
       }
-     ]
+     ],
+     "control_eficiencia_pp": 0.94
     },
     {
      "etiqueta": "C",
@@ -488,7 +535,7 @@
      "etiqueta": "B",
      "revision": "A",
      "bronce": true,
-     "diametro_mm": null,
+     "diametro_mm": 195,
      "motor_kw": 5.5,
      "motor_hp": 7.5,
      "cierre_h_m": 51.0,
@@ -499,47 +546,66 @@
      "puntos": [
       {
        "q_m3_h": 15.0,
-       "h_m": 50.0
+       "h_m": 50.0,
+       "p2_kw": 3.944,
+       "eta_pct": 48.7
       },
       {
        "q_m3_h": 16.8,
-       "h_m": 49.3
+       "h_m": 49.3,
+       "p2_kw": 4.149,
+       "eta_pct": 51.4
       },
       {
        "q_m3_h": 18.9,
-       "h_m": 48.4
+       "h_m": 48.4,
+       "p2_kw": 4.388,
+       "eta_pct": 54.1
       },
       {
        "q_m3_h": 21.0,
-       "h_m": 47.4
+       "h_m": 47.4,
+       "p2_kw": 4.603,
+       "eta_pct": 56.1
       },
       {
        "q_m3_h": 24.0,
-       "h_m": 45.8
+       "h_m": 45.8,
+       "p2_kw": 4.886,
+       "eta_pct": 58.5
       },
       {
        "q_m3_h": 27.0,
-       "h_m": 43.7
+       "h_m": 43.7,
+       "p2_kw": 5.143,
+       "eta_pct": 60.2
       },
       {
        "q_m3_h": 30.0,
-       "h_m": 41.0
+       "h_m": 41.0,
+       "p2_kw": 5.379,
+       "eta_pct": 61.0
       },
       {
        "q_m3_h": 33.0,
-       "h_m": 37.7
+       "h_m": 37.7,
+       "p2_kw": 5.573,
+       "eta_pct": 61.5
       },
       {
        "q_m3_h": 37.8,
-       "h_m": 30.5
+       "h_m": 30.5,
+       "p2_kw": 5.847,
+       "eta_pct": 59.1
       }
-     ]
+     ],
+     "control_eficiencia_pp": 2.66
     },
     {
      "etiqueta": "AR",
      "revision": "A",
      "bronce": true,
-     "diametro_mm": null,
+     "diametro_mm": 200,
      "motor_kw": 5.5,
      "motor_hp": 7.5,
      "cierre_h_m": 55.0,
@@ -550,29 +616,42 @@
      "puntos": [
       {
        "q_m3_h": 15.0,
-       "h_m": 55.0
+       "h_m": 55.0,
+       "p2_kw": 4.783,
+       "eta_pct": 48.7
       },
       {
        "q_m3_h": 16.8,
-       "h_m": 54.7
+       "h_m": 54.7,
+       "p2_kw": 5.05,
+       "eta_pct": 51.4
       },
       {
        "q_m3_h": 18.9,
-       "h_m": 53.9
+       "h_m": 53.9,
+       "p2_kw": 5.341,
+       "eta_pct": 54.1
       },
       {
        "q_m3_h": 21.0,
-       "h_m": 52.9
+       "h_m": 52.9,
+       "p2_kw": 5.61,
+       "eta_pct": 55.5
       },
       {
        "q_m3_h": 24.0,
-       "h_m": 51.1
+       "h_m": 51.1,
+       "p2_kw": 5.982,
+       "eta_pct": 55.4
       },
       {
        "q_m3_h": 27.0,
-       "h_m": 49.0
+       "h_m": 49.0,
+       "p2_kw": 6.333,
+       "eta_pct": 55.0
       }
-     ]
+     ],
+     "control_eficiencia_pp": 1.59
     },
     {
      "etiqueta": "A",
@@ -589,49 +668,72 @@
      "puntos": [
       {
        "q_m3_h": 15.0,
-       "h_m": 57.5
+       "h_m": 57.5,
+       "p2_kw": 4.783,
+       "eta_pct": 48.7
       },
       {
        "q_m3_h": 16.8,
-       "h_m": 57.0
+       "h_m": 57.0,
+       "p2_kw": 5.05,
+       "eta_pct": 51.4
       },
       {
        "q_m3_h": 18.9,
-       "h_m": 56.3
+       "h_m": 56.3,
+       "p2_kw": 5.341,
+       "eta_pct": 54.1
       },
       {
        "q_m3_h": 21.0,
-       "h_m": 55.5
+       "h_m": 55.5,
+       "p2_kw": 5.61,
+       "eta_pct": 56.1
       },
       {
        "q_m3_h": 24.0,
-       "h_m": 54.3
+       "h_m": 54.3,
+       "p2_kw": 5.982,
+       "eta_pct": 58.5
       },
       {
        "q_m3_h": 27.0,
-       "h_m": 52.7
+       "h_m": 52.7,
+       "p2_kw": 6.333,
+       "eta_pct": 60.2
       },
       {
        "q_m3_h": 30.0,
-       "h_m": 50.7
+       "h_m": 50.7,
+       "p2_kw": 6.647,
+       "eta_pct": 61.0
       },
       {
        "q_m3_h": 33.0,
-       "h_m": 48.0
+       "h_m": 48.0,
+       "p2_kw": 6.921,
+       "eta_pct": 61.5
       },
       {
        "q_m3_h": 37.8,
-       "h_m": 42.2
+       "h_m": 42.2,
+       "p2_kw": 7.31,
+       "eta_pct": 59.1
       },
       {
        "q_m3_h": 39.0,
-       "h_m": 40.4
+       "h_m": 40.4,
+       "p2_kw": 7.386,
+       "eta_pct": 57.5
       },
       {
        "q_m3_h": 42.0,
-       "h_m": 35.2
+       "h_m": 35.2,
+       "p2_kw": 7.593,
+       "eta_pct": 52.7
       }
-     ]
+     ],
+     "control_eficiencia_pp": 0.59
     }
    ],
    "npsh": []
@@ -642,11 +744,12 @@
    "rpm": 2900,
    "polos": 2,
    "pagina": 5,
-   "estado": "solo_curva_H",
-   "avisos": [
-    "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
-   ],
-   "control_de_calidad": {},
+   "estado": "completo",
+   "avisos": [],
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 3,
+    "rodetes": 3
+   },
    "rodetes": [
     {
      "etiqueta": "C",
@@ -663,49 +766,70 @@
      "puntos": [
       {
        "q_m3_h": 15.0,
-       "h_m": 61.0
+       "h_m": 61.0,
+       "p2_kw": 5.847,
+       "eta_pct": 40.6
       },
       {
        "q_m3_h": 16.8,
-       "h_m": 60.9
+       "h_m": 60.9,
+       "p2_kw": 6.154,
+       "eta_pct": 43.6
       },
       {
        "q_m3_h": 18.9,
-       "h_m": 60.6
+       "h_m": 60.6,
+       "p2_kw": 6.508,
+       "eta_pct": 46.1
       },
       {
        "q_m3_h": 21.0,
-       "h_m": 59.9
+       "h_m": 59.9,
+       "p2_kw": 6.843,
+       "eta_pct": 48.3
       },
       {
        "q_m3_h": 24.0,
-       "h_m": 58.4
+       "h_m": 58.4,
+       "p2_kw": 7.283,
+       "eta_pct": 51.2
       },
       {
        "q_m3_h": 27.0,
-       "h_m": 56.2
+       "h_m": 56.2,
+       "p2_kw": 7.701,
+       "eta_pct": 53.3
       },
       {
        "q_m3_h": 30.0,
-       "h_m": 53.3
+       "h_m": 53.3,
+       "p2_kw": 8.094,
+       "eta_pct": 53.7
       },
       {
        "q_m3_h": 33.0,
-       "h_m": 49.6
+       "h_m": 49.6,
+       "p2_kw": 8.453,
+       "eta_pct": 52.4
       },
       {
        "q_m3_h": 37.8,
-       "h_m": 42.0
+       "h_m": 42.0,
+       "p2_kw": 8.976,
+       "eta_pct": 47.8
       },
       {
        "q_m3_h": 39.0,
-       "h_m": 39.7
+       "h_m": 39.7,
+       "p2_kw": 9.089,
+       "eta_pct": 46.0
       },
       {
        "q_m3_h": 42.0,
        "h_m": 33.4
       }
-     ]
+     ],
+     "control_eficiencia_pp": 1.02
     },
     {
      "etiqueta": "B",
@@ -722,49 +846,70 @@
      "puntos": [
       {
        "q_m3_h": 15.0,
-       "h_m": 69.5
+       "h_m": 69.5,
+       "p2_kw": 6.954,
+       "eta_pct": 40.6
       },
       {
        "q_m3_h": 16.8,
-       "h_m": 69.3
+       "h_m": 69.3,
+       "p2_kw": 7.303,
+       "eta_pct": 43.6
       },
       {
        "q_m3_h": 18.9,
-       "h_m": 68.9
+       "h_m": 68.9,
+       "p2_kw": 7.696,
+       "eta_pct": 46.1
       },
       {
        "q_m3_h": 21.0,
-       "h_m": 68.4
+       "h_m": 68.4,
+       "p2_kw": 8.068,
+       "eta_pct": 48.3
       },
       {
        "q_m3_h": 24.0,
-       "h_m": 67.3
+       "h_m": 67.3,
+       "p2_kw": 8.571,
+       "eta_pct": 51.2
       },
       {
        "q_m3_h": 27.0,
-       "h_m": 65.7
+       "h_m": 65.7,
+       "p2_kw": 9.041,
+       "eta_pct": 53.3
       },
       {
        "q_m3_h": 30.0,
-       "h_m": 63.4
+       "h_m": 63.4,
+       "p2_kw": 9.493,
+       "eta_pct": 55.0
       },
       {
        "q_m3_h": 33.0,
-       "h_m": 60.3
+       "h_m": 60.3,
+       "p2_kw": 9.908,
+       "eta_pct": 55.1
       },
       {
        "q_m3_h": 37.8,
-       "h_m": 53.4
+       "h_m": 53.4,
+       "p2_kw": 10.523,
+       "eta_pct": 52.0
       },
       {
        "q_m3_h": 39.0,
-       "h_m": 51.2
+       "h_m": 51.2,
+       "p2_kw": 10.677,
+       "eta_pct": 50.6
       },
       {
        "q_m3_h": 42.0,
        "h_m": 44.9
       }
-     ]
+     ],
+     "control_eficiencia_pp": 0.22
     },
     {
      "etiqueta": "A",
@@ -781,49 +926,70 @@
      "puntos": [
       {
        "q_m3_h": 15.0,
-       "h_m": 90.0
+       "h_m": 90.0,
+       "p2_kw": 9.217,
+       "eta_pct": 40.6
       },
       {
        "q_m3_h": 16.8,
-       "h_m": 89.8
+       "h_m": 89.8,
+       "p2_kw": 9.658,
+       "eta_pct": 43.6
       },
       {
        "q_m3_h": 18.9,
-       "h_m": 89.5
+       "h_m": 89.5,
+       "p2_kw": 10.157,
+       "eta_pct": 46.1
       },
       {
        "q_m3_h": 21.0,
-       "h_m": 89.1
+       "h_m": 89.1,
+       "p2_kw": 10.641,
+       "eta_pct": 48.3
       },
       {
        "q_m3_h": 24.0,
-       "h_m": 88.3
+       "h_m": 88.3,
+       "p2_kw": 11.295,
+       "eta_pct": 51.2
       },
       {
        "q_m3_h": 27.0,
-       "h_m": 87.1
+       "h_m": 87.1,
+       "p2_kw": 11.928,
+       "eta_pct": 53.3
       },
       {
        "q_m3_h": 30.0,
-       "h_m": 85.3
+       "h_m": 85.3,
+       "p2_kw": 12.535,
+       "eta_pct": 55.9
       },
       {
        "q_m3_h": 33.0,
-       "h_m": 82.9
+       "h_m": 82.9,
+       "p2_kw": 13.097,
+       "eta_pct": 57.2
       },
       {
        "q_m3_h": 37.8,
-       "h_m": 77.5
+       "h_m": 77.5,
+       "p2_kw": 13.917,
+       "eta_pct": 57.4
       },
       {
        "q_m3_h": 39.0,
-       "h_m": 75.7
+       "h_m": 75.7,
+       "p2_kw": 14.114,
+       "eta_pct": 56.9
       },
       {
        "q_m3_h": 42.0,
        "h_m": 70.7
       }
-     ]
+     ],
+     "control_eficiencia_pp": 0.4
     }
    ],
    "npsh": []
@@ -834,11 +1000,14 @@
    "rpm": 2900,
    "polos": 2,
    "pagina": 5,
-   "estado": "solo_curva_H",
+   "estado": "parcial",
    "avisos": [
-    "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
+    "Potencia y eficiencia validadas solo para 1 de 4 rodetes."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 1,
+    "rodetes": 4
+   },
    "rodetes": [
     {
      "etiqueta": "F",
@@ -1020,57 +1189,82 @@
      "puntos": [
       {
        "q_m3_h": 30.0,
-       "h_m": 26.5
+       "h_m": 26.5,
+       "p2_kw": 3.341,
+       "eta_pct": 67.5
       },
       {
        "q_m3_h": 33.0,
-       "h_m": 26.1
+       "h_m": 26.1,
+       "p2_kw": 3.489,
+       "eta_pct": 69.7
       },
       {
        "q_m3_h": 37.8,
-       "h_m": 25.4
+       "h_m": 25.4,
+       "p2_kw": 3.703,
+       "eta_pct": 71.8
       },
       {
        "q_m3_h": 42.0,
-       "h_m": 24.7
+       "h_m": 24.7,
+       "p2_kw": 3.868,
+       "eta_pct": 73.2
       },
       {
        "q_m3_h": 48.0,
-       "h_m": 23.4
+       "h_m": 23.4,
+       "p2_kw": 4.066,
+       "eta_pct": 76.0
       },
       {
        "q_m3_h": 54.0,
-       "h_m": 21.9
+       "h_m": 21.9,
+       "p2_kw": 4.223,
+       "eta_pct": 76.9
       },
       {
        "q_m3_h": 60.0,
-       "h_m": 20.0
+       "h_m": 20.0,
+       "p2_kw": 4.317,
+       "eta_pct": 76.2
       },
       {
        "q_m3_h": 66.0,
-       "h_m": 17.9
+       "h_m": 17.9,
+       "p2_kw": 4.371,
+       "eta_pct": 74.0
       },
       {
        "q_m3_h": 69.0,
-       "h_m": 16.7
+       "h_m": 16.7,
+       "p2_kw": 4.375,
+       "eta_pct": 71.7
       },
       {
        "q_m3_h": 72.0,
-       "h_m": 15.5
+       "h_m": 15.5,
+       "p2_kw": 4.375,
+       "eta_pct": 69.3
       },
       {
        "q_m3_h": 75.0,
-       "h_m": 14.1
+       "h_m": 14.1,
+       "p2_kw": 4.371,
+       "eta_pct": 66.5
       },
       {
        "q_m3_h": 78.0,
-       "h_m": 12.7
+       "h_m": 12.7,
+       "p2_kw": 4.354,
+       "eta_pct": 62.9
       },
       {
        "q_m3_h": 81.0,
        "h_m": 11.1
       }
-     ]
+     ],
+     "control_eficiencia_pp": 0.86
     }
    ],
    "npsh": []
@@ -1081,11 +1275,14 @@
    "rpm": 2900,
    "polos": 2,
    "pagina": 5,
-   "estado": "solo_curva_H",
+   "estado": "parcial",
    "avisos": [
-    "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
+    "Potencia y eficiencia validadas solo para 1 de 2 rodetes."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 1,
+    "rodetes": 2
+   },
    "rodetes": [
     {
      "etiqueta": "B",
@@ -1169,57 +1366,82 @@
      "puntos": [
       {
        "q_m3_h": 30.0,
-       "h_m": 38.5
+       "h_m": 38.5,
+       "p2_kw": 5.376,
+       "eta_pct": 59.9
       },
       {
        "q_m3_h": 33.0,
-       "h_m": 38.2
+       "h_m": 38.2,
+       "p2_kw": 5.617,
+       "eta_pct": 63.1
       },
       {
        "q_m3_h": 37.8,
-       "h_m": 37.4
+       "h_m": 37.4,
+       "p2_kw": 5.968,
+       "eta_pct": 66.5
       },
       {
        "q_m3_h": 42.0,
-       "h_m": 36.4
+       "h_m": 36.4,
+       "p2_kw": 6.242,
+       "eta_pct": 68.2
       },
       {
        "q_m3_h": 48.0,
-       "h_m": 34.7
+       "h_m": 34.7,
+       "p2_kw": 6.59,
+       "eta_pct": 70.1
       },
       {
        "q_m3_h": 54.0,
-       "h_m": 32.5
+       "h_m": 32.5,
+       "p2_kw": 6.874,
+       "eta_pct": 70.3
       },
       {
        "q_m3_h": 60.0,
-       "h_m": 29.9
+       "h_m": 29.9,
+       "p2_kw": 7.079,
+       "eta_pct": 69.0
       },
       {
        "q_m3_h": 66.0,
-       "h_m": 27.1
+       "h_m": 27.1,
+       "p2_kw": 7.232,
+       "eta_pct": 67.2
       },
       {
        "q_m3_h": 69.0,
-       "h_m": 25.5
+       "h_m": 25.5,
+       "p2_kw": 7.283,
+       "eta_pct": 65.3
       },
       {
        "q_m3_h": 72.0,
-       "h_m": 24.0
+       "h_m": 24.0,
+       "p2_kw": 7.318,
+       "eta_pct": 62.2
       },
       {
        "q_m3_h": 75.0,
-       "h_m": 22.3
+       "h_m": 22.3,
+       "p2_kw": 7.343,
+       "eta_pct": 58.6
       },
       {
        "q_m3_h": 78.0,
-       "h_m": 20.7
+       "h_m": 20.7,
+       "p2_kw": 7.361,
+       "eta_pct": 54.9
       },
       {
        "q_m3_h": 81.0,
        "h_m": 19.0
       }
-     ]
+     ],
+     "control_eficiencia_pp": 1.67
     }
    ],
    "npsh": []
@@ -1230,11 +1452,12 @@
    "rpm": 2900,
    "polos": 2,
    "pagina": 5,
-   "estado": "solo_curva_H",
-   "avisos": [
-    "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
-   ],
-   "control_de_calidad": {},
+   "estado": "completo",
+   "avisos": [],
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 3,
+    "rodetes": 3
+   },
    "rodetes": [
     {
      "etiqueta": "B",
@@ -1251,61 +1474,88 @@
      "puntos": [
       {
        "q_m3_h": 24.0,
-       "h_m": 48.0
+       "h_m": 48.0,
+       "p2_kw": 5.786,
+       "eta_pct": 52.2
       },
       {
        "q_m3_h": 27.0,
-       "h_m": 47.7
+       "h_m": 47.7,
+       "p2_kw": 6.13,
+       "eta_pct": 55.6
       },
       {
        "q_m3_h": 30.0,
-       "h_m": 47.3
+       "h_m": 47.3,
+       "p2_kw": 6.449,
+       "eta_pct": 56.4
       },
       {
        "q_m3_h": 33.0,
-       "h_m": 46.8
+       "h_m": 46.8,
+       "p2_kw": 6.744,
+       "eta_pct": 58.9
       },
       {
        "q_m3_h": 37.8,
-       "h_m": 45.7
+       "h_m": 45.7,
+       "p2_kw": 7.204,
+       "eta_pct": 62.1
       },
       {
        "q_m3_h": 42.0,
-       "h_m": 44.6
+       "h_m": 44.6,
+       "p2_kw": 7.578,
+       "eta_pct": 64.6
       },
       {
        "q_m3_h": 48.0,
-       "h_m": 42.6
+       "h_m": 42.6,
+       "p2_kw": 8.042,
+       "eta_pct": 67.0
       },
       {
        "q_m3_h": 54.0,
-       "h_m": 40.0
+       "h_m": 40.0,
+       "p2_kw": 8.398,
+       "eta_pct": 68.4
       },
       {
        "q_m3_h": 60.0,
-       "h_m": 36.7
+       "h_m": 36.7,
+       "p2_kw": 8.715,
+       "eta_pct": 68.5
       },
       {
        "q_m3_h": 66.0,
-       "h_m": 32.9
+       "h_m": 32.9,
+       "p2_kw": 8.905,
+       "eta_pct": 67.9
       },
       {
        "q_m3_h": 69.0,
-       "h_m": 30.6
+       "h_m": 30.6,
+       "p2_kw": 8.993,
+       "eta_pct": 66.9
       },
       {
        "q_m3_h": 72.0,
-       "h_m": 28.2
+       "h_m": 28.2,
+       "p2_kw": 9.079,
+       "eta_pct": 65.0
       },
       {
        "q_m3_h": 75.0,
-       "h_m": 25.6
+       "h_m": 25.6,
+       "p2_kw": 9.11,
+       "eta_pct": 62.6
       },
       {
        "q_m3_h": 78.0,
        "h_m": 22.8
       }
-     ]
+     ],
+     "control_eficiencia_pp": 2.67
     },
     {
      "etiqueta": "A",
@@ -1322,61 +1572,88 @@
      "puntos": [
       {
        "q_m3_h": 24.0,
-       "h_m": 55.0
+       "h_m": 55.0,
+       "p2_kw": 6.879,
+       "eta_pct": 52.2
       },
       {
        "q_m3_h": 27.0,
-       "h_m": 54.9
+       "h_m": 54.9,
+       "p2_kw": 7.278,
+       "eta_pct": 55.6
       },
       {
        "q_m3_h": 30.0,
-       "h_m": 54.6
+       "h_m": 54.6,
+       "p2_kw": 7.671,
+       "eta_pct": 56.4
       },
       {
        "q_m3_h": 33.0,
-       "h_m": 54.2
+       "h_m": 54.2,
+       "p2_kw": 8.049,
+       "eta_pct": 58.9
       },
       {
        "q_m3_h": 37.8,
-       "h_m": 53.3
+       "h_m": 53.3,
+       "p2_kw": 8.595,
+       "eta_pct": 62.1
       },
       {
        "q_m3_h": 42.0,
-       "h_m": 52.3
+       "h_m": 52.3,
+       "p2_kw": 9.024,
+       "eta_pct": 64.6
       },
       {
        "q_m3_h": 48.0,
-       "h_m": 50.3
+       "h_m": 50.3,
+       "p2_kw": 9.576,
+       "eta_pct": 67.0
       },
       {
        "q_m3_h": 54.0,
-       "h_m": 47.9
+       "h_m": 47.9,
+       "p2_kw": 10.048,
+       "eta_pct": 68.4
       },
       {
        "q_m3_h": 60.0,
-       "h_m": 44.9
+       "h_m": 44.9,
+       "p2_kw": 10.464,
+       "eta_pct": 68.5
       },
       {
        "q_m3_h": 66.0,
-       "h_m": 41.4
+       "h_m": 41.4,
+       "p2_kw": 10.781,
+       "eta_pct": 67.9
       },
       {
        "q_m3_h": 69.0,
-       "h_m": 39.4
+       "h_m": 39.4,
+       "p2_kw": 10.908,
+       "eta_pct": 66.9
       },
       {
        "q_m3_h": 72.0,
-       "h_m": 37.2
+       "h_m": 37.2,
+       "p2_kw": 11.01,
+       "eta_pct": 65.0
       },
       {
        "q_m3_h": 75.0,
-       "h_m": 35.0
+       "h_m": 35.0,
+       "p2_kw": 11.105,
+       "eta_pct": 62.6
       },
       {
        "q_m3_h": 78.0,
        "h_m": 32.5
       }
-     ]
+     ],
+     "control_eficiencia_pp": 1.35
     },
     {
      "etiqueta": "S",
@@ -1393,61 +1670,88 @@
      "puntos": [
       {
        "q_m3_h": 24.0,
-       "h_m": 60.0
+       "h_m": 60.0,
+       "p2_kw": 7.652,
+       "eta_pct": 52.2
       },
       {
        "q_m3_h": 27.0,
-       "h_m": 59.8
+       "h_m": 59.8,
+       "p2_kw": 8.071,
+       "eta_pct": 55.6
       },
       {
        "q_m3_h": 30.0,
-       "h_m": 59.6
+       "h_m": 59.6,
+       "p2_kw": 8.483,
+       "eta_pct": 56.4
       },
       {
        "q_m3_h": 33.0,
-       "h_m": 59.2
+       "h_m": 59.2,
+       "p2_kw": 8.892,
+       "eta_pct": 58.9
       },
       {
        "q_m3_h": 37.8,
-       "h_m": 58.4
+       "h_m": 58.4,
+       "p2_kw": 9.509,
+       "eta_pct": 62.1
       },
       {
        "q_m3_h": 42.0,
-       "h_m": 57.5
+       "h_m": 57.5,
+       "p2_kw": 10.0,
+       "eta_pct": 64.6
       },
       {
        "q_m3_h": 48.0,
-       "h_m": 55.8
+       "h_m": 55.8,
+       "p2_kw": 10.633,
+       "eta_pct": 67.0
       },
       {
        "q_m3_h": 54.0,
-       "h_m": 53.5
+       "h_m": 53.5,
+       "p2_kw": 11.19,
+       "eta_pct": 68.4
       },
       {
        "q_m3_h": 60.0,
-       "h_m": 50.6
+       "h_m": 50.6,
+       "p2_kw": 11.676,
+       "eta_pct": 68.5
       },
       {
        "q_m3_h": 66.0,
-       "h_m": 47.0
+       "h_m": 47.0,
+       "p2_kw": 12.043,
+       "eta_pct": 67.9
       },
       {
        "q_m3_h": 69.0,
-       "h_m": 45.0
+       "h_m": 45.0,
+       "p2_kw": 12.195,
+       "eta_pct": 66.9
       },
       {
        "q_m3_h": 72.0,
-       "h_m": 42.7
+       "h_m": 42.7,
+       "p2_kw": 12.333,
+       "eta_pct": 65.0
       },
       {
        "q_m3_h": 75.0,
-       "h_m": 40.2
+       "h_m": 40.2,
+       "p2_kw": 12.45,
+       "eta_pct": 62.6
       },
       {
        "q_m3_h": 78.0,
        "h_m": 37.5
       }
-     ]
+     ],
+     "control_eficiencia_pp": 1.8
     }
    ],
    "npsh": []
@@ -1462,7 +1766,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 4
+   },
    "rodetes": [
     {
      "etiqueta": "C",
@@ -1709,17 +2016,20 @@
    "rpm": 2900,
    "polos": 2,
    "pagina": 5,
-   "estado": "solo_curva_H",
+   "estado": "parcial",
    "avisos": [
-    "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
+    "Potencia y eficiencia validadas solo para 2 de 4 rodetes."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 2,
+    "rodetes": 4
+   },
    "rodetes": [
     {
      "etiqueta": "D",
      "revision": null,
      "bronce": false,
-     "diametro_mm": null,
+     "diametro_mm": 265,
      "motor_kw": 37.0,
      "motor_hp": 50.0,
      "cierre_h_m": 96.7,
@@ -1734,71 +2044,100 @@
       },
       {
        "q_m3_h": 27.0,
-       "h_m": 96.8
+       "h_m": 96.8,
+       "p2_kw": 19.495,
+       "eta_pct": 36.5
       },
       {
        "q_m3_h": 30.0,
-       "h_m": 96.6
+       "h_m": 96.6,
+       "p2_kw": 20.273,
+       "eta_pct": 38.9
       },
       {
        "q_m3_h": 33.0,
-       "h_m": 96.5
+       "h_m": 96.5,
+       "p2_kw": 21.058,
+       "eta_pct": 41.2
       },
       {
        "q_m3_h": 37.8,
-       "h_m": 96.1
+       "h_m": 96.1,
+       "p2_kw": 22.325,
+       "eta_pct": 44.3
       },
       {
        "q_m3_h": 42.0,
-       "h_m": 95.8
+       "h_m": 95.8,
+       "p2_kw": 23.435,
+       "eta_pct": 46.7
       },
       {
        "q_m3_h": 48.0,
-       "h_m": 95.1
+       "h_m": 95.1,
+       "p2_kw": 25.021,
+       "eta_pct": 49.7
       },
       {
        "q_m3_h": 54.0,
-       "h_m": 94.4
+       "h_m": 94.4,
+       "p2_kw": 26.591,
+       "eta_pct": 52.2
       },
       {
        "q_m3_h": 60.0,
-       "h_m": 93.5
+       "h_m": 93.5,
+       "p2_kw": 28.129,
+       "eta_pct": 54.3
       },
       {
        "q_m3_h": 66.0,
-       "h_m": 92.4
+       "h_m": 92.4,
+       "p2_kw": 29.621,
+       "eta_pct": 56.1
       },
       {
        "q_m3_h": 69.0,
-       "h_m": 91.9
+       "h_m": 91.9,
+       "p2_kw": 30.345,
+       "eta_pct": 56.9
       },
       {
        "q_m3_h": 72.0,
-       "h_m": 91.2
+       "h_m": 91.2,
+       "p2_kw": 31.052,
+       "eta_pct": 57.7
       },
       {
        "q_m3_h": 75.0,
-       "h_m": 90.6
+       "h_m": 90.6,
+       "p2_kw": 31.742,
+       "eta_pct": 58.4
       },
       {
        "q_m3_h": 78.0,
-       "h_m": 89.9
+       "h_m": 89.9,
+       "p2_kw": 32.409,
+       "eta_pct": 59.0
       },
       {
        "q_m3_h": 81.0,
-       "h_m": 89.2
+       "h_m": 89.2,
+       "p2_kw": 33.056,
+       "eta_pct": 59.6
       },
       {
        "q_m3_h": 96.0,
        "h_m": 84.9
       }
-     ]
+     ],
+     "control_eficiencia_pp": 0.03
     },
     {
      "etiqueta": "C",
      "revision": null,
      "bronce": false,
-     "diametro_mm": null,
+     "diametro_mm": 283,
      "motor_kw": 45.0,
      "motor_hp": 60.0,
      "cierre_h_m": 116.6,
@@ -1877,7 +2216,7 @@
      "etiqueta": "B",
      "revision": null,
      "bronce": false,
-     "diametro_mm": null,
+     "diametro_mm": 300,
      "motor_kw": 55.0,
      "motor_hp": 75.0,
      "cierre_h_m": 131.0,
@@ -1960,7 +2299,7 @@
      "etiqueta": "A",
      "revision": null,
      "bronce": false,
-     "diametro_mm": null,
+     "diametro_mm": 325,
      "motor_kw": 75.0,
      "motor_hp": 100.0,
      "cierre_h_m": 153.8,
@@ -1975,73 +2314,106 @@
       },
       {
        "q_m3_h": 27.0,
-       "h_m": 156.1
+       "h_m": 156.1,
+       "p2_kw": 34.765,
+       "eta_pct": 36.5
       },
       {
        "q_m3_h": 30.0,
-       "h_m": 156.2
+       "h_m": 156.2,
+       "p2_kw": 35.896,
+       "eta_pct": 38.9
       },
       {
        "q_m3_h": 33.0,
-       "h_m": 156.1
+       "h_m": 156.1,
+       "p2_kw": 37.039,
+       "eta_pct": 41.2
       },
       {
        "q_m3_h": 37.8,
-       "h_m": 156.0
+       "h_m": 156.0,
+       "p2_kw": 38.89,
+       "eta_pct": 44.3
       },
       {
        "q_m3_h": 42.0,
-       "h_m": 155.8
+       "h_m": 155.8,
+       "p2_kw": 40.529,
+       "eta_pct": 46.7
       },
       {
        "q_m3_h": 48.0,
-       "h_m": 155.4
+       "h_m": 155.4,
+       "p2_kw": 42.89,
+       "eta_pct": 49.7
       },
       {
        "q_m3_h": 54.0,
-       "h_m": 154.7
+       "h_m": 154.7,
+       "p2_kw": 45.267,
+       "eta_pct": 52.2
       },
       {
        "q_m3_h": 60.0,
-       "h_m": 153.8
+       "h_m": 153.8,
+       "p2_kw": 47.646,
+       "eta_pct": 54.3
       },
       {
        "q_m3_h": 66.0,
-       "h_m": 152.8
+       "h_m": 152.8,
+       "p2_kw": 50.015,
+       "eta_pct": 56.1
       },
       {
        "q_m3_h": 69.0,
-       "h_m": 152.1
+       "h_m": 152.1,
+       "p2_kw": 51.194,
+       "eta_pct": 56.9
       },
       {
        "q_m3_h": 72.0,
-       "h_m": 151.5
+       "h_m": 151.5,
+       "p2_kw": 52.365,
+       "eta_pct": 57.7
       },
       {
        "q_m3_h": 75.0,
-       "h_m": 150.8
+       "h_m": 150.8,
+       "p2_kw": 53.528,
+       "eta_pct": 58.4
       },
       {
        "q_m3_h": 78.0,
-       "h_m": 150.0
+       "h_m": 150.0,
+       "p2_kw": 54.681,
+       "eta_pct": 59.0
       },
       {
        "q_m3_h": 81.0,
-       "h_m": 149.2
+       "h_m": 149.2,
+       "p2_kw": 55.824,
+       "eta_pct": 59.6
       },
       {
        "q_m3_h": 96.0,
-       "h_m": 144.7
+       "h_m": 144.7,
+       "p2_kw": 61.316,
+       "eta_pct": 62.0
       },
       {
        "q_m3_h": 108.0,
-       "h_m": 140.4
+       "h_m": 140.4,
+       "p2_kw": 65.358,
+       "eta_pct": 63.3
       },
       {
        "q_m3_h": 132.0,
        "h_m": 130.8
       }
-     ]
+     ],
+     "control_eficiencia_pp": 1.71
     }
    ],
    "npsh": []
@@ -2056,7 +2428,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 3
+   },
    "rodetes": [
     {
      "etiqueta": "E",
@@ -2244,7 +2619,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 5
+   },
    "rodetes": [
     {
      "etiqueta": "D",
@@ -2530,7 +2908,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 3
+   },
    "rodetes": [
     {
      "etiqueta": "C",
@@ -2722,7 +3103,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 1
+   },
    "rodetes": [
     {
      "etiqueta": "C",
@@ -2792,7 +3176,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 3
+   },
    "rodetes": [
     {
      "etiqueta": "B",
@@ -2972,7 +3359,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 5
+   },
    "rodetes": [
     {
      "etiqueta": "E",
@@ -3242,7 +3632,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 1
+   },
    "rodetes": [
     {
      "etiqueta": "B",
@@ -3308,11 +3701,12 @@
    "rpm": 2900,
    "polos": 2,
    "pagina": 6,
-   "estado": "solo_curva_H",
-   "avisos": [
-    "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
-   ],
-   "control_de_calidad": {},
+   "estado": "completo",
+   "avisos": [],
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 2,
+    "rodetes": 2
+   },
    "rodetes": [
     {
      "etiqueta": "A",
@@ -3329,23 +3723,33 @@
      "puntos": [
       {
        "q_m3_h": 75.0,
-       "h_m": 56.6
+       "h_m": 56.6,
+       "p2_kw": 19.564,
+       "eta_pct": 61.2
       },
       {
        "q_m3_h": 84.0,
-       "h_m": 56.3
+       "h_m": 56.3,
+       "p2_kw": 20.603,
+       "eta_pct": 64.4
       },
       {
        "q_m3_h": 96.0,
-       "h_m": 55.8
+       "h_m": 55.8,
+       "p2_kw": 21.933,
+       "eta_pct": 67.9
       },
       {
        "q_m3_h": 108.0,
-       "h_m": 55.2
+       "h_m": 55.2,
+       "p2_kw": 23.197,
+       "eta_pct": 70.8
       },
       {
        "q_m3_h": 120.0,
-       "h_m": 54.4
+       "h_m": 54.4,
+       "p2_kw": 24.392,
+       "eta_pct": 73.1
       },
       {
        "q_m3_h": 132.0,
@@ -3367,7 +3771,8 @@
        "q_m3_h": 192.0,
        "h_m": 45.6
       }
-     ]
+     ],
+     "control_eficiencia_pp": 1.26
     },
     {
      "etiqueta": "B",
@@ -3384,23 +3789,33 @@
      "puntos": [
       {
        "q_m3_h": 75.0,
-       "h_m": 44.4
+       "h_m": 44.4,
+       "p2_kw": 14.813,
+       "eta_pct": 61.2
       },
       {
        "q_m3_h": 84.0,
-       "h_m": 43.9
+       "h_m": 43.9,
+       "p2_kw": 15.606,
+       "eta_pct": 64.4
       },
       {
        "q_m3_h": 96.0,
-       "h_m": 43.2
+       "h_m": 43.2,
+       "p2_kw": 16.637,
+       "eta_pct": 67.9
       },
       {
        "q_m3_h": 108.0,
-       "h_m": 42.4
+       "h_m": 42.4,
+       "p2_kw": 17.628,
+       "eta_pct": 70.8
       },
       {
        "q_m3_h": 120.0,
-       "h_m": 41.5
+       "h_m": 41.5,
+       "p2_kw": 18.564,
+       "eta_pct": 73.1
       },
       {
        "q_m3_h": 132.0,
@@ -3422,7 +3837,8 @@
        "q_m3_h": 192.0,
        "h_m": 32.5
       }
-     ]
+     ],
+     "control_eficiencia_pp": 0.04
     }
    ],
    "npsh": []
@@ -3437,7 +3853,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 1
+   },
    "rodetes": [
     {
      "etiqueta": "E",
@@ -3503,7 +3922,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 5
+   },
    "rodetes": [
     {
      "etiqueta": "D",
@@ -3789,13 +4211,16 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 2
+   },
    "rodetes": [
     {
      "etiqueta": "E",
      "revision": "A",
      "bronce": false,
-     "diametro_mm": null,
+     "diametro_mm": 170,
      "motor_kw": 18.5,
      "motor_hp": 25.0,
      "cierre_h_m": 30.0,
@@ -3846,7 +4271,7 @@
      "etiqueta": "D",
      "revision": null,
      "bronce": false,
-     "diametro_mm": null,
+     "diametro_mm": 184,
      "motor_kw": 22.0,
      "motor_hp": 30.0,
      "cierre_h_m": 36.0,
@@ -3906,7 +4331,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 5
+   },
    "rodetes": [
     {
      "etiqueta": "C",
@@ -4200,7 +4628,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 2
+   },
    "rodetes": [
     {
      "etiqueta": "B",
@@ -4333,7 +4764,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 3
+   },
    "rodetes": [
     {
      "etiqueta": "D",
@@ -4485,7 +4919,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 2
+   },
    "rodetes": [
     {
      "etiqueta": "B",
@@ -4598,7 +5035,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 3
+   },
    "rodetes": [
     {
      "etiqueta": "D",
@@ -4750,7 +5190,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 4
+   },
    "rodetes": [
     {
      "etiqueta": "D",
@@ -5013,7 +5456,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 3
+   },
    "rodetes": [
     {
      "etiqueta": "F",
@@ -5189,7 +5635,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 3
+   },
    "rodetes": [
     {
      "etiqueta": "C",
@@ -5369,7 +5818,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 5
+   },
    "rodetes": [
     {
      "etiqueta": "D",
@@ -5595,7 +6047,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 3
+   },
    "rodetes": [
     {
      "etiqueta": "C",
@@ -5787,7 +6242,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 4
+   },
    "rodetes": [
     {
      "etiqueta": "F",
@@ -6006,7 +6464,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 2
+   },
    "rodetes": [
     {
      "etiqueta": "B",
@@ -6155,7 +6616,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 3
+   },
    "rodetes": [
     {
      "etiqueta": "B",
@@ -6383,7 +6847,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 3
+   },
    "rodetes": [
     {
      "etiqueta": "C",
@@ -6575,7 +7042,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 3
+   },
    "rodetes": [
     {
      "etiqueta": "E",
@@ -6763,7 +7233,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 5
+   },
    "rodetes": [
     {
      "etiqueta": "D",
@@ -7049,7 +7522,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 3
+   },
    "rodetes": [
     {
      "etiqueta": "C",
@@ -7241,7 +7717,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 5
+   },
    "rodetes": [
     {
      "etiqueta": "E",
@@ -7511,7 +7990,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 2
+   },
    "rodetes": [
     {
      "etiqueta": "B",
@@ -7664,7 +8146,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 3
+   },
    "rodetes": [
     {
      "etiqueta": "C",
@@ -7888,7 +8373,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 4
+   },
    "rodetes": [
     {
      "etiqueta": "D",
@@ -8175,17 +8663,20 @@
    "rpm": 1450,
    "polos": 4,
    "pagina": 13,
-   "estado": "solo_curva_H",
+   "estado": "parcial",
    "avisos": [
-    "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
+    "Potencia y eficiencia validadas solo para 2 de 3 rodetes."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 2,
+    "rodetes": 3
+   },
    "rodetes": [
     {
      "etiqueta": "C",
      "revision": null,
      "bronce": false,
-     "diametro_mm": null,
+     "diametro_mm": 265,
      "motor_kw": 5.5,
      "motor_hp": 7.5,
      "cierre_h_m": 24.2,
@@ -8200,71 +8691,100 @@
       },
       {
        "q_m3_h": 12.0,
-       "h_m": 24.1
+       "h_m": 24.1,
+       "p2_kw": 2.403,
+       "eta_pct": 32.8
       },
       {
        "q_m3_h": 13.2,
-       "h_m": 24.1
+       "h_m": 24.1,
+       "p2_kw": 2.478,
+       "eta_pct": 35.0
       },
       {
        "q_m3_h": 15.0,
-       "h_m": 24.1
+       "h_m": 24.1,
+       "p2_kw": 2.592,
+       "eta_pct": 38.0
       },
       {
        "q_m3_h": 16.8,
-       "h_m": 24.0
+       "h_m": 24.0,
+       "p2_kw": 2.706,
+       "eta_pct": 40.7
       },
       {
        "q_m3_h": 18.9,
-       "h_m": 23.9
+       "h_m": 23.9,
+       "p2_kw": 2.84,
+       "eta_pct": 43.4
       },
       {
        "q_m3_h": 21.0,
-       "h_m": 23.8
+       "h_m": 23.8,
+       "p2_kw": 2.973,
+       "eta_pct": 45.9
       },
       {
        "q_m3_h": 24.0,
-       "h_m": 23.7
+       "h_m": 23.7,
+       "p2_kw": 3.163,
+       "eta_pct": 49.0
       },
       {
        "q_m3_h": 27.0,
-       "h_m": 23.5
+       "h_m": 23.5,
+       "p2_kw": 3.351,
+       "eta_pct": 51.6
       },
       {
        "q_m3_h": 30.0,
-       "h_m": 23.2
+       "h_m": 23.2,
+       "p2_kw": 3.537,
+       "eta_pct": 53.7
       },
       {
        "q_m3_h": 33.0,
-       "h_m": 23.0
+       "h_m": 23.0,
+       "p2_kw": 3.719,
+       "eta_pct": 55.6
       },
       {
        "q_m3_h": 37.8,
-       "h_m": 22.5
+       "h_m": 22.5,
+       "p2_kw": 4.0,
+       "eta_pct": 57.9
       },
       {
        "q_m3_h": 42.0,
-       "h_m": 21.9
+       "h_m": 21.9,
+       "p2_kw": 4.233,
+       "eta_pct": 59.3
       },
       {
        "q_m3_h": 48.0,
-       "h_m": 21.0
+       "h_m": 21.0,
+       "p2_kw": 4.541,
+       "eta_pct": 61.2
       },
       {
        "q_m3_h": 54.0,
-       "h_m": 19.9
+       "h_m": 19.9,
+       "p2_kw": 4.811,
+       "eta_pct": 62.6
       },
       {
        "q_m3_h": 60.0,
        "h_m": 18.6
       }
-     ]
+     ],
+     "control_eficiencia_pp": 0.24
     },
     {
      "etiqueta": "B",
      "revision": null,
      "bronce": false,
-     "diametro_mm": null,
+     "diametro_mm": 295,
      "motor_kw": 7.5,
      "motor_hp": 10.0,
      "cierre_h_m": 31.7,
@@ -8343,7 +8863,7 @@
      "etiqueta": "A",
      "revision": null,
      "bronce": false,
-     "diametro_mm": null,
+     "diametro_mm": 325,
      "motor_kw": 9.2,
      "motor_hp": 12.5,
      "cierre_h_m": 38.5,
@@ -8358,69 +8878,100 @@
       },
       {
        "q_m3_h": 12.0,
-       "h_m": 38.7
+       "h_m": 38.7,
+       "p2_kw": 4.387,
+       "eta_pct": 32.8
       },
       {
        "q_m3_h": 13.2,
-       "h_m": 38.7
+       "h_m": 38.7,
+       "p2_kw": 4.499,
+       "eta_pct": 35.0
       },
       {
        "q_m3_h": 15.0,
-       "h_m": 38.7
+       "h_m": 38.7,
+       "p2_kw": 4.667,
+       "eta_pct": 38.0
       },
       {
        "q_m3_h": 16.8,
-       "h_m": 38.6
+       "h_m": 38.6,
+       "p2_kw": 4.834,
+       "eta_pct": 40.7
       },
       {
        "q_m3_h": 18.9,
-       "h_m": 38.6
+       "h_m": 38.6,
+       "p2_kw": 5.027,
+       "eta_pct": 43.4
       },
       {
        "q_m3_h": 21.0,
-       "h_m": 38.5
+       "h_m": 38.5,
+       "p2_kw": 5.219,
+       "eta_pct": 45.9
       },
       {
        "q_m3_h": 24.0,
-       "h_m": 38.4
+       "h_m": 38.4,
+       "p2_kw": 5.491,
+       "eta_pct": 49.0
       },
       {
        "q_m3_h": 27.0,
-       "h_m": 38.2
+       "h_m": 38.2,
+       "p2_kw": 5.761,
+       "eta_pct": 51.6
       },
       {
        "q_m3_h": 30.0,
-       "h_m": 38.0
+       "h_m": 38.0,
+       "p2_kw": 6.029,
+       "eta_pct": 53.7
       },
       {
        "q_m3_h": 33.0,
-       "h_m": 37.7
+       "h_m": 37.7,
+       "p2_kw": 6.294,
+       "eta_pct": 55.6
       },
       {
        "q_m3_h": 37.8,
-       "h_m": 37.1
+       "h_m": 37.1,
+       "p2_kw": 6.713,
+       "eta_pct": 57.9
       },
       {
        "q_m3_h": 42.0,
-       "h_m": 36.5
+       "h_m": 36.5,
+       "p2_kw": 7.074,
+       "eta_pct": 59.3
       },
       {
        "q_m3_h": 48.0,
-       "h_m": 35.5
+       "h_m": 35.5,
+       "p2_kw": 7.583,
+       "eta_pct": 61.2
       },
       {
        "q_m3_h": 54.0,
-       "h_m": 34.4
+       "h_m": 34.4,
+       "p2_kw": 8.081,
+       "eta_pct": 62.6
       },
       {
        "q_m3_h": 60.0,
-       "h_m": 33.2
+       "h_m": 33.2,
+       "p2_kw": 8.57,
+       "eta_pct": 63.4
       },
       {
        "q_m3_h": 66.0,
        "h_m": 32.0
       }
-     ]
+     ],
+     "control_eficiencia_pp": 2.35
     }
    ],
    "npsh": []
@@ -8435,7 +8986,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 4
+   },
    "rodetes": [
     {
      "etiqueta": "C",
@@ -8694,7 +9248,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 2
+   },
    "rodetes": [
     {
      "etiqueta": "B",
@@ -8851,7 +9408,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 2
+   },
    "rodetes": [
     {
      "etiqueta": "B",
@@ -9008,7 +9568,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 3
+   },
    "rodetes": [
     {
      "etiqueta": "C",
@@ -9224,7 +9787,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 3
+   },
    "rodetes": [
     {
      "etiqueta": "C",
@@ -9416,7 +9982,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 3
+   },
    "rodetes": [
     {
      "etiqueta": "C",
@@ -9640,7 +10209,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 3
+   },
    "rodetes": [
     {
      "etiqueta": "C",
@@ -9864,7 +10436,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 3
+   },
    "rodetes": [
     {
      "etiqueta": "C",
@@ -10096,7 +10671,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 4
+   },
    "rodetes": [
     {
      "etiqueta": "S",
@@ -10407,7 +10985,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 4
+   },
    "rodetes": [
     {
      "etiqueta": "C",
@@ -10726,7 +11307,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 3
+   },
    "rodetes": [
     {
      "etiqueta": "C",
@@ -10934,7 +11518,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 2
+   },
    "rodetes": [
     {
      "etiqueta": "B",
@@ -11099,7 +11686,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 2
+   },
    "rodetes": [
     {
      "etiqueta": "C",
@@ -11260,7 +11850,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 3
+   },
    "rodetes": [
     {
      "etiqueta": "A",
@@ -11496,7 +12089,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 3
+   },
    "rodetes": [
     {
      "etiqueta": "C",
@@ -11732,7 +12328,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 5
+   },
    "rodetes": [
     {
      "etiqueta": "E",
@@ -12074,7 +12673,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 3
+   },
    "rodetes": [
     {
      "etiqueta": "C",
@@ -12302,7 +12904,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 3
+   },
    "rodetes": [
     {
      "etiqueta": "C",
@@ -12530,7 +13135,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 5
+   },
    "rodetes": [
     {
      "etiqueta": "D",
@@ -12940,7 +13548,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 3
+   },
    "rodetes": [
     {
      "etiqueta": "B",
@@ -13212,7 +13823,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 1
+   },
    "rodetes": [
     {
      "etiqueta": "A",
@@ -13294,7 +13908,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 3
+   },
    "rodetes": [
     {
      "etiqueta": "C",
@@ -13498,7 +14115,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 1
+   },
    "rodetes": [
     {
      "etiqueta": "A",
@@ -13584,7 +14204,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 2
+   },
    "rodetes": [
     {
      "etiqueta": "B",
@@ -13725,7 +14348,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 3
+   },
    "rodetes": [
     {
      "etiqueta": "C",
@@ -13961,7 +14587,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 2
+   },
    "rodetes": [
     {
      "etiqueta": "B",
@@ -14114,7 +14743,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 3
+   },
    "rodetes": [
     {
      "etiqueta": "C",
@@ -14338,7 +14970,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 4
+   },
    "rodetes": [
     {
      "etiqueta": "C",
@@ -14629,7 +15264,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 3
+   },
    "rodetes": [
     {
      "etiqueta": "C",
@@ -14885,7 +15523,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 4
+   },
    "rodetes": [
     {
      "etiqueta": "C",
@@ -15144,7 +15785,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 2
+   },
    "rodetes": [
     {
      "etiqueta": "B",
@@ -15301,7 +15945,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 2
+   },
    "rodetes": [
     {
      "etiqueta": "B",
@@ -15458,7 +16105,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 3
+   },
    "rodetes": [
     {
      "etiqueta": "C",
@@ -15674,7 +16324,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 3
+   },
    "rodetes": [
     {
      "etiqueta": "C",
@@ -15866,7 +16519,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 3
+   },
    "rodetes": [
     {
      "etiqueta": "C",
@@ -16086,7 +16742,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 3
+   },
    "rodetes": [
     {
      "etiqueta": "C",
@@ -16310,7 +16969,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 3
+   },
    "rodetes": [
     {
      "etiqueta": "C",
@@ -16518,7 +17180,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 2
+   },
    "rodetes": [
     {
      "etiqueta": "B",
@@ -16683,7 +17348,10 @@
    "avisos": [
     "Curva de altura exacta del catalogo; sin curva de potencia/eficiencia validada (se informa el motor del fabricante)."
    ],
-   "control_de_calidad": {},
+   "control_de_calidad": {
+    "rodetes_con_eficiencia": 0,
+    "rodetes": 5
+   },
    "rodetes": [
     {
      "etiqueta": "E",
@@ -17017,5 +17685,148 @@
   }
  ],
  "paginas_pendientes": [],
- "problemas_de_extraccion": []
+ "problemas_de_extraccion": [],
+ "control_de_curvas": {
+  "bloques_leidos": 33,
+  "rodetes_validados": 19,
+  "rodetes_rechazados": 22,
+  "rodetes_sin_curvas": 47,
+  "diferencia_media_eta_pp": 1.21,
+  "diferencia_max_eta_pp": 2.67,
+  "tolerancia_pp": 3.0,
+  "rechazados": [
+   [
+    "NM 40/12",
+    "F",
+    9.5,
+    8
+   ],
+   [
+    "NM 40/12",
+    "C",
+    9.4,
+    10
+   ],
+   [
+    "NM 40/20",
+    "C",
+    3.6,
+    6
+   ],
+   [
+    "NM 50/12",
+    "F",
+    6.3,
+    8
+   ],
+   [
+    "NM 50/12",
+    "D",
+    4.9,
+    10
+   ],
+   [
+    "NM 50/12",
+    "A",
+    10.2,
+    12
+   ],
+   [
+    "NM 50/16",
+    "B",
+    3.0,
+    12
+   ],
+   [
+    "NMS 50/315",
+    "C",
+    10.8,
+    14
+   ],
+   [
+    "NMS 50/315",
+    "B",
+    10.0,
+    16
+   ],
+   [
+    "NM 50/25",
+    "C",
+    88.8,
+    10
+   ],
+   [
+    "NM 50/25",
+    "B",
+    140.1,
+    10
+   ],
+   [
+    "NM 50/25",
+    "A",
+    184.6,
+    10
+   ],
+   [
+    "NM 50/25",
+    "S",
+    210.5,
+    10
+   ],
+   [
+    "NM4 50/31",
+    "B",
+    11.8,
+    15
+   ],
+   [
+    "NM4 80/20",
+    "C",
+    9.6,
+    8
+   ],
+   [
+    "NM4 80/20",
+    "B",
+    6.7,
+    8
+   ],
+   [
+    "NM4 80/20",
+    "A",
+    5.8,
+    8
+   ],
+   [
+    "NMS4 150/315",
+    "D",
+    22.8,
+    12
+   ],
+   [
+    "NMS4 150/315",
+    "C",
+    14.9,
+    13
+   ],
+   [
+    "NMS4 150/315",
+    "B",
+    5.5,
+    13
+   ],
+   [
+    "NMS4 150/315",
+    "A",
+    3.3,
+    14
+   ],
+   [
+    "NMS4 150/315",
+    "S",
+    3.2,
+    15
+   ]
+  ]
+ }
 }
