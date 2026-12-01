@@ -280,24 +280,34 @@ def render_pump_operating_point_tab(dark_mode: bool = False) -> None:
                 st.error(f"Se necesitan al menos {degree + 1} puntos para un ajuste de grado {degree}.")
                 return
 
-            motor_efficiency_pct = st.number_input("Eficiencia motor (%)", min_value=1.0, max_value=100.0, value=92.0, key="pump_eta_motor")
-            with st.expander("Comparar velocidades y bombas en serie / paralelo"):
-                scenarios = _render_scenarios_section("pump")
+            if any(e is None for e in eta_points) and any(e is not None for e in eta_points):
+                st.error(
+                    "Curva de eficiencia incompleta: o se define eta para TODOS los puntos de la "
+                    "curva de bomba, o para NINGUNO (en ese caso se usa un valor constante abajo). "
+                    "No se interpola un valor faltante."
+                )
+                return
+
+            st.markdown("**Eficiencia y velocidad**")
+            ef_pump, ef_motor, ef_rpm = st.columns(3)
+            if any(e is None for e in eta_points):
+                flat_efficiency_pct = ef_pump.number_input(
+                    "Eficiencia bomba (%)", min_value=1.0, max_value=100.0, value=75.0, key="pump_eta_flat",
+                    help="Valor constante ASUMIDO, no medido por punto. Si ingresas eta en todos los puntos de la curva, se usa esa curva en vez de este valor.",
+                )
+            else:
+                ef_pump.markdown("**Eficiencia bomba**")
+                ef_pump.caption("Se usa la curva eta por punto que ingresaste arriba.")
+            motor_efficiency_pct = ef_motor.number_input("Eficiencia motor (%)", min_value=1.0, max_value=100.0, value=92.0, key="pump_eta_motor")
+            nominal_rpm_input = ef_rpm.number_input(
+                "Velocidad nominal (rpm)", min_value=1.0, value=2900.0, key="pump_rpm_nominal",
+                help="Velocidad a la que está medida la curva. Solo define la relación de velocidad de los escenarios VDF (rpm ÷ nominal); no cambia el resultado nominal.",
+            )
+            st.caption("P_elec = ρ·g·Q·H / (η_bomba · η_motor)")
+            with st.expander("Escenarios de velocidad (VDF) y bombas en serie / paralelo"):
+                scenarios = _render_scenarios_section("pump", nominal_rpm_input)
             with st.expander("Comparar con otras bombas candidatas (opcional)"):
                 extra_candidates, main_pump_name, min_flow_l_s = _render_candidates_section("pump_cmp", motor_efficiency_pct)
-
-            if any(e is None for e in eta_points):
-                if any(e is not None for e in eta_points):
-                    st.error(
-                        "Curva de eficiencia incompleta: o se define eta para TODOS los puntos de la "
-                        "curva de bomba, o para NINGUNO (en ese caso se usa un valor constante abajo). "
-                        "No se interpola un valor faltante."
-                    )
-                    return
-                flat_efficiency_pct = st.number_input(
-                    "Eficiencia de bomba constante (%) — asumida, no medida por punto",
-                    min_value=1.0, max_value=100.0, value=75.0, key="pump_eta_flat",
-                )
 
         base_curve = PumpCurve(
             points=tuple(
@@ -344,10 +354,22 @@ def render_pump_operating_point_tab(dark_mode: bool = False) -> None:
 
     results = []
     fig = go.Figure()
+    # Cuadricula de caudal comun y densa SOLO para dibujar: el cuadro de hover unificado muestra
+    # el valor de cada curva exactamente al mismo Q. Los calculos siguen usando system_q/system_h.
+    scenario_q_bounds = [max(p.flow_m3_s for p in _apply_scenario(base_curve, sc).points) * 1.2 for sc in scenarios] if scenarios else []
+    chart_q_max = max([flow_range[-1]] + scenario_q_bounds)
+    chart_grid = np.linspace(0.0, chart_q_max, 241)
+    sys_grid = chart_grid[chart_grid <= flow_range[-1] + 1e-12]
+    dense_sys = build_system_curve(segments, static_head_m, fluid.density_kg_m3, fluid.viscosity_pa_s, sys_grid.tolist())
+    dense_losses = [sum(e.total_head_loss_m for e in p.segment_evaluations) for p in dense_sys]
+    dense_velocities = [
+        "; ".join(f"{e.velocity_m_s:.2f}" for e in p.segment_evaluations) if p.segment_evaluations else "0.00"
+        for p in dense_sys
+    ]
     fig.add_trace(go.Scatter(
-        x=[_q_disp(q) for q in system_q], y=system_h, name="Sistema", line=dict(color="orange", width=3),
-        customdata=list(zip(system_losses, system_velocities)),
-        hovertemplate=f"Q=%{{x:.2f}} {flow_unit}<br>H requerida=%{{y:.2f}} m<br>Pérdidas=%{{customdata[0]:.2f}} m<br>v tramo(s)=%{{customdata[1]}} m/s<extra></extra>",
+        x=[_q_disp(p.flow_m3_s) for p in dense_sys], y=[p.total_head_m for p in dense_sys], name="Sistema", line=dict(color="orange", width=3),
+        customdata=list(zip(dense_losses, dense_velocities)),
+        hovertemplate="%{y:.2f} m · pérdidas %{customdata[0]:.2f} m · v %{customdata[1]} m/s",
     ))
 
     nominal_shutoff_head_m = None
@@ -377,11 +399,13 @@ def render_pump_operating_point_tab(dark_mode: bool = False) -> None:
         q_bound = max(curve_q) * 1.2
         op = solve_operating_point(pump_head_fn, system_head_fn, q_min=0.0, q_max=q_bound)
 
-        q_plot = np.linspace(0, q_bound, 60)
+        q_plot = chart_grid[chart_grid <= q_bound + 1e-12]
+        trace_name = scenario["label"]
+        if scenario["label"] == "Nominal" and len(scenarios) > 1:
+            trace_name = f"Nominal · {st.session_state.get('pump_rpm_nominal', 2900.0):g} rpm"
         fig.add_trace(go.Scatter(
-            x=[_q_disp(q) for q in q_plot], y=[pump_head_fn(q) for q in q_plot], name=scenario["label"],
-            line=dict(dash="dot" if scenario["label"] != "Nominal" else "solid"),
-            hovertemplate=f"Q=%{{x:.2f}} {flow_unit}<br>H bomba=%{{y:.2f}} m",
+            x=[_q_disp(q) for q in q_plot], y=[pump_head_fn(q) for q in q_plot], name=trace_name,
+            hovertemplate="%{y:.2f} m",
         ))
 
         if op.found:
@@ -398,8 +422,8 @@ def render_pump_operating_point_tab(dark_mode: bool = False) -> None:
             )
             fig.add_trace(go.Scatter(
                 x=[_q_disp(op.flow_m3_s)], y=[op.head_m], mode="markers", marker=dict(size=10),
-                name=f"{scenario['label']} (operación)", showlegend=False,
-                hovertext=[op_hover], hovertemplate="%{hovertext}<extra></extra>",
+                name=f"{trace_name} · operación", showlegend=False,
+                hovertext=[op_hover], hovertemplate="%{hovertext}",
             ))
             results.append(
                 {
@@ -539,7 +563,7 @@ def render_pump_operating_point_tab(dark_mode: bool = False) -> None:
                 export_format = st.selectbox("Formato de descarga", ["png", "svg"], key="pump_chart_format")
                 st.caption("Si el tipo de letra elegido no está instalado en tu equipo se usa una alternativa similar. Sin logo. Descarga con el icono de cámara sobre la gráfica: PNG de alta resolución o SVG vectorial.")
             fig.data[0].line.color = system_color
-            palette = [pump_color, "#0599A5", "#AA4586", "#A66A12", "#6B61AA", "#527A42"]
+            palette = [pump_color] + _SCENARIO_COLORS_TAIL
             color_index = -1
             for trace in fig.data[1:]:
                 if trace.mode != "markers":
@@ -556,6 +580,7 @@ def render_pump_operating_point_tab(dark_mode: bool = False) -> None:
                 template="plotly_dark" if dark_mode else "plotly_white",
                 font=dict(family=chart_font_family, size=chart_font_size, color=text_color),
                 paper_bgcolor="#121d2c" if dark_mode else "white", plot_bgcolor="#121d2c" if dark_mode else "white",
+                hovermode="x unified",
                 hoverlabel=dict(
                     font=dict(family=chart_font_family, size=max(chart_font_size + 4, 18)),
                     bgcolor="#1c2e40" if dark_mode else "white",
@@ -563,14 +588,16 @@ def render_pump_operating_point_tab(dark_mode: bool = False) -> None:
                 ),
             )
             fig.update_xaxes(
-                title=dict(text=x_title_text, font=dict(family=chart_font_family, size=chart_font_size)),
+                title=dict(text=x_title_text, font=dict(family=chart_font_family, size=chart_font_size)), hoverformat=".2f",
                 tickfont=dict(family=chart_font_family, size=tick_size),
                 showline=True, linecolor="#5c6f82" if dark_mode else "#333333", ticks="outside", gridcolor="#223349" if dark_mode else "#e4e4e4",
+                showspikes=True, spikemode="across", spikesnap="cursor", spikethickness=1, spikedash="dot", spikecolor="#8a9bb0",
             )
             fig.update_yaxes(
                 title=dict(text=y_title_text, font=dict(family=chart_font_family, size=chart_font_size)),
                 tickfont=dict(family=chart_font_family, size=tick_size),
                 showline=True, linecolor="#5c6f82" if dark_mode else "#333333", ticks="outside", gridcolor="#223349" if dark_mode else "#e4e4e4",
+                showspikes=True, spikemode="across", spikesnap="cursor", spikethickness=1, spikedash="dot", spikecolor="#8a9bb0",
             )
             st.plotly_chart(fig, use_container_width=True, theme=None, key="pump_operating_chart", config={
                 "displaylogo": False,
@@ -861,24 +888,51 @@ def _render_pump_curve_section(key_prefix: str):
     return q_points, h_points, eta_points, degree
 
 
-def _render_scenarios_section(key_prefix: str) -> list[dict]:
-    st.markdown("**Escenarios (VDF / bombas gemelas)**")
+_SCENARIO_COLORS_TAIL = ["#0599A5", "#AA4586", "#A66A12", "#6B61AA", "#527A42"]
+
+
+def _scenario_color(index: int) -> str:
+    """Mismo color que la curva del escenario en el grafico (la primera usa el color elegido para la bomba)."""
+    first = st.session_state.get("pump_chart_pump_color", "#155A8A")
+    return ([first] + _SCENARIO_COLORS_TAIL)[index % (1 + len(_SCENARIO_COLORS_TAIL))]
+
+
+def _scenario_row(index: int, content_fn) -> None:
+    dot, body = st.columns([0.4, 5])
+    dot.markdown(
+        f"<div style='width:14px;height:14px;border-radius:50%;background:{_scenario_color(index)};margin-top:12px'></div>",
+        unsafe_allow_html=True,
+    )
+    with body:
+        content_fn()
+
+
+def _render_scenarios_section(key_prefix: str, nominal_rpm: float) -> list[dict]:
+    st.markdown("**Escenarios de velocidad (VDF) y bombas gemelas**")
     st.caption(
-        "Leyes de afinidad: Q proporcional a phi, H proporcional a phi^2. La eficiencia de "
-        "cada punto se traslada al punto escalado (no se fuerza un valor plano)."
+        "Leyes de afinidad: Q ∝ N, H ∝ N². Cada escenario se resuelve contra la misma curva del sistema y "
+        "se dibuja con el color del punto. La eficiencia de cada punto de la curva se traslada al punto "
+        "escalado (no se fuerza un valor plano)."
     )
     scenarios = [{"label": "Nominal", "phi": 1.0, "parallel_n": 1, "series_n": 1}]
     n_extra = st.number_input("Escenarios VDF adicionales", min_value=0, max_value=5, value=0, key=f"{key_prefix}_n_scenarios")
-    nominal_rpm = st.number_input("Velocidad nominal (rpm)", min_value=1.0, value=2900.0, key=f"{key_prefix}_rpm_nominal") if n_extra else None
     action_a, action_b = st.columns(2)
     def change_count(delta):
         st.session_state[f"{key_prefix}_n_scenarios"] = int(st.session_state[f"{key_prefix}_n_scenarios"]) + delta
     action_a.button("+ Añadir escenario", key=f"{key_prefix}_add_scenario", disabled=n_extra >= 5, on_click=change_count, args=(1,))
     action_b.button("− Quitar último", key=f"{key_prefix}_remove_scenario", disabled=n_extra == 0, on_click=change_count, args=(-1,))
+    if n_extra:
+        _scenario_row(0, lambda: st.markdown(f"**{nominal_rpm:g} rpm** · nominal · 1.00 ×N"))
     for i in range(int(n_extra)):
-        rpm = st.number_input(f"Velocidad escenario {i + 1} (rpm)", min_value=1.0, value=2900.0 - (i + 1) * 300, key=f"{key_prefix}_rpm_{i}")
-        st.caption(f"Relación de velocidad: {rpm / nominal_rpm:.3f} × nominal")
-        scenarios.append({"label": f"VDF {i+1} · {rpm:g} rpm", "phi": rpm / nominal_rpm, "parallel_n": 1, "series_n": 1})
+        def row(i=i):
+            col_rpm, col_ratio = st.columns([3, 1.4])
+            rpm = col_rpm.number_input(
+                f"Velocidad escenario {i + 1} (rpm)", min_value=1.0, value=2900.0 - (i + 1) * 300, key=f"{key_prefix}_rpm_{i}",
+                label_visibility="collapsed",
+            )
+            col_ratio.markdown(f"<div style='margin-top:8px'>{rpm / nominal_rpm:.2f} ×N</div>", unsafe_allow_html=True)
+            scenarios.append({"label": f"VDF {i+1} · {rpm:g} rpm", "phi": rpm / nominal_rpm, "parallel_n": 1, "series_n": 1})
+        _scenario_row(i + 1, row)
 
     col1, col2 = st.columns(2)
     n_parallel = col1.number_input("N bombas identicas en paralelo (aplica a todos los escenarios)", min_value=1, value=1, key=f"{key_prefix}_n_parallel")
