@@ -26,6 +26,12 @@ def _register_fonts():
         pdfmetrics.registerFont(TTFont(name,BytesIO(base64.b64decode((root/(name+'.b64')).read_text()))))
 
 
+def _axis_title(figure,axis,default):
+    title=getattr(getattr(figure.layout,axis),'title',None)
+    text=getattr(title,'text',None) if title is not None else None
+    return str(text) if text else default
+
+
 def _chart(figure):
     """Render the actual displayed curve samples as PDF vectors, without a browser."""
     width, height = 490, 315
@@ -52,8 +58,12 @@ def _chart(figure):
         d.add(String(left-6,sy(y)-3,f'{y:.1f}',fontName='BESBReport',fontSize=9,textAnchor='end'))
     d.add(Line(left,bottom,left+pw,bottom,strokeColor=colors.black))
     d.add(Line(left,bottom,left,bottom+ph,strokeColor=colors.black))
-    d.add(String(left+pw/2,bottom-30,'Caudal (L/s)',fontName='BESBReport',fontSize=11,textAnchor='middle'))
-    d.add(String(left,bottom+ph+12,'Altura (m)',fontName='BESBReport',fontSize=11))
+    # Los rotulos se leen de la figura para que coincidan con la unidad de los
+    # datos que se dibujan (L/s o L/min) y con el texto que el usuario edito.
+    x_label=_axis_title(figure,'xaxis','Caudal (L/s)')
+    y_label=_axis_title(figure,'yaxis','Altura (m)')
+    d.add(String(left+pw/2,bottom-30,x_label,fontName='BESBReport',fontSize=11,textAnchor='middle'))
+    d.add(String(left,bottom+ph+12,y_label,fontName='BESBReport',fontSize=11))
     legend=0
     for t,pts in traces:
         is_marker=t.mode == 'markers'
