@@ -65,6 +65,17 @@ def clear_catalog_pump() -> None:
     st.session_state["pump_rpm_nominal"] = DEFAULT_RPM
 
 
+def render_loaded_catalog_notice() -> None:
+    """Con los catalogos apagados: si hay una curva que vino de un catalogo, se avisa y se puede quitar."""
+    loaded = st.session_state.get("pump_catalog_loaded")
+    if loaded:
+        st.info(
+            f"La curva de la tabla viene del catálogo {loaded.get('fabricante', 'VOGT')} ({loaded['modelo']}, catálogo p. {loaded['pagina']}). "
+            "Puedes editarla o quitarla para ingresar la tuya."
+        )
+        st.button("✖ Quitar la curva del catálogo (volver a ingresar mi propia curva)", key="pump_cat_clear_notice", on_click=clear_catalog_pump)
+
+
 def _model_label(m: CatalogModel) -> str:
     if m.status == "completo":
         return m.model
