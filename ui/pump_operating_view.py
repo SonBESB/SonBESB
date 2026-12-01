@@ -40,6 +40,7 @@ from core.hydraulics.minor_losses import FITTING_K_DISCREPANCIES, FITTING_K_TABL
 from core.hydraulics.npsh import DEFAULT_NPSH_SAFETY_MARGIN_M, check_npsh, npsh_available
 from core.hydraulics.operating_point import explain_no_intersection, solve_operating_point
 from core.hydraulics.power import compute_power, hydraulic_power_w
+from ui.pump_catalog_view import render_catalog_loader, render_catalog_selector
 from core.hydraulics.pump_comparison import MAX_CANDIDATES, MAX_EXTRA_SPEEDS, PumpCandidate, compare_candidates, lowest_power_index
 from core.hydraulics.pressure_rating import PN_BAR_TABLE, build_shutoff_pressure_profile
 from core.hydraulics.surge import PIPE_ELASTIC_MODULUS_PA, WATER_BULK_MODULUS_PA, compute_surge
@@ -195,10 +196,10 @@ def render_pump_operating_point_tab(dark_mode: bool = False) -> None:
     # for the library's save/download/delete buttons) — Streamlit forbids
     # self-assigning those "trigger" widgets' session_state.
     _non_reassignable = {"pump_curve_editor", "pump_export", "pump_add_scenario", "pump_remove_scenario", "pump_pdf", "pump_demand_csv", "pump_req_upload"}
-    _non_reassignable |= {"pump_cmp_add", "pump_cmp_remove", "pump_cmp_csv"}
+    _non_reassignable |= {"pump_cmp_add", "pump_cmp_remove", "pump_cmp_csv", "pump_cat_load", "pump_catsel_use", "pump_catsel_csv"}
     for key in list(st.session_state):
         # data_editor (pump_cmp_curve_<i>) tampoco admite reasignacion, igual que pump_curve_editor.
-        if key.startswith("pump_") and "_lib_" not in key and key not in _non_reassignable and not key.startswith("pump_cmp_curve_"):
+        if key.startswith("pump_") and "_lib_" not in key and key not in _non_reassignable and not key.startswith(("pump_cmp_curve_", "pump_curve_editor")):
             st.session_state[key] = st.session_state[key]
     st.text_input("Nombre del proyecto / caso", value="Mi sistema de bombeo", key="pump_project_name", max_chars=120)
     stages = ["1 · Líquido", "2 · Tuberías", "3 · Bomba", "4 · Resultados"]
@@ -488,6 +489,15 @@ def render_pump_operating_point_tab(dark_mode: bool = False) -> None:
                 s2.metric("Altura", "—")
                 s3.metric("Potencia hidráulica", "—")
                 st.caption("Completa el líquido, la tubería y la bomba (o el caudal de diseño) para ver el resultado aquí.")
+            loaded_pump = st.session_state.get("pump_catalog_loaded")
+            if loaded_pump and nominal and not no_pump_mode:
+                lo_q, hi_q = loaded_pump["rango_recomendado_l_s"]
+                if not (lo_q - 1e-6 <= nominal["Q (L/s)"] <= hi_q + 1e-6):
+                    st.warning(
+                        f"El punto de operación ({nominal['Q (L/s)']:.2f} L/s) está FUERA del rango recomendado por el fabricante para "
+                        f"{loaded_pump['modelo']} rodete {loaded_pump['diametro_mm']} mm ({lo_q:.2f} a {hi_q:.2f} L/s): el resultado "
+                        "extrapola el ajuste de la curva y no debe usarse para seleccionar."
+                    )
 
     with st.expander("4 · Resultados, verificaciones y descarga", expanded=stage == stages[3]):
         with st.container(border=True):
@@ -641,6 +651,11 @@ def render_pump_operating_point_tab(dark_mode: bool = False) -> None:
                 "📥 Descargar tabla de demanda del sistema (CSV)", data=demand_csv,
                 file_name="BESB_Piping_curva_demanda.csv", mime="text/csv", key="pump_demand_csv",
                 help="Caudal vs. altura requerida por el sistema, sin depender de una curva de bomba — útil para enviar a proveedores.",
+            )
+            catalog_default_q = (nominal["Q (L/s)"] if nominal else (design_flow_l_s if (no_pump_mode and design_flow_l_s) else 10.0))
+            catalog_selection_rows = render_catalog_selector(
+                system_head_fn, system_q, system_h, fluid.density_kg_m3, st.session_state.get("pump_eta_motor", 92.0), catalog_default_q,
+                flow_unit, flow_scale, dark_mode, chart_font_family, text_color,
             )
             if not no_pump_mode:
                 with st.expander("Comparación de escenarios VDF", expanded=len(results) > 1):
@@ -868,13 +883,15 @@ def _render_pump_curve_section(key_prefix: str):
         "La columna eta (%) es opcional: si se completa para TODOS los puntos, la eficiencia "
         "se trata como curva (no como valor constante) en cada escenario."
     )
-    default_rows = [
+    render_catalog_loader(key_prefix)
+    default_rows = st.session_state.get("pump_curve_rows") or [
         {"Q (L/s)": 0.0, "H (m)": 38.0, "eta (%)": 0.0},
         {"Q (L/s)": 100.0, "H (m)": 34.0, "eta (%)": 0.0},
         {"Q (L/s)": 220.0, "H (m)": 24.0, "eta (%)": 0.0},
     ]
     st.caption("Eficiencia eta (%): deja toda la columna en 0 o vacía si no tienes una curva de eficiencia; se pedirá una eficiencia constante asumida abajo.")
-    edited = st.data_editor(default_rows, num_rows="dynamic", key=f"{key_prefix}_curve_editor", use_container_width=True)
+    # La clave cambia al cargar una bomba del catalogo: asi el editor se reinicia con las filas nuevas.
+    edited = st.data_editor(default_rows, num_rows="dynamic", key=f"{key_prefix}_curve_editor_{int(st.session_state.get('pump_curve_ver', 0))}", use_container_width=True)
     valid_rows = []
     for r in edited:
         if r.get("Q (L/s)") is None and r.get("H (m)") is None:
@@ -1387,6 +1404,7 @@ def _render_export_section(key_prefix, fluid, segments, pn_labels, static_head_m
         "desnivel_geometrico_m": desnivel_geometrico_m if desnivel_geometrico_m is not None else static_head_m,
         "presion_disponible_origen_bar": p_disponible_bar,
         "presion_requerida_destino_bar": p_requerida_bar,
+        "bomba_catalogo": st.session_state.get("pump_catalog_loaded"),
         "curva_bomba": {"grado_ajuste": degree, "puntos": [{"Q_L_s": q, "H_m": h, "eta_pct": e} for q, h, e in zip(q_points, h_points, eta_points)]},
         "resultados_por_escenario": results,
         "npsh": None if npsh_result is None else {

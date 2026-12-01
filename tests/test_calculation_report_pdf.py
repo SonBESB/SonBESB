@@ -131,3 +131,12 @@ def test_explain_no_intersection_covers_both_causes():
     assert "faltan 0.43 m" in weak and "no logra vencer el desnivel" in weak
     strong = explain_no_intersection(40.0, 18.5, 150.0)
     assert "por encima" in strong and "150.0 L/s" in strong
+
+
+def test_pdf_states_the_provenance_of_a_curve_loaded_from_the_catalog():
+    case = _case(bomba_catalogo={"modelo": "32-125.1", "serie": "N/NM", "rpm": 2900, "rodete": "/140", "diametro_mm": 140, "pagina": 39,
+                                 "estado": "completo", "rango_recomendado_l_s": [0.69, 6.94]})
+    text = _text(build_calculation_pdf(case))
+    assert "catálogo VOGT" in text and "32-125.1" in text and "página 39" in text
+    assert "pendientes de revisión humana" in text and "0.69 a 6.94 L/s" in text
+    assert "catálogo VOGT" not in _text(build_calculation_pdf(_case()))

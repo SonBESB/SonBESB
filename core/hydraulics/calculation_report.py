@@ -366,6 +366,12 @@ def build_calculation_pdf(case, figure=None):
             fit = fit_polynomial([p['Q_L_s'] / 1000 for p in curve['puntos']], [p['H_m'] for p in curve['puntos']], curve['grado_ajuste'])
             callout(f"<b>Ajuste por mínimos cuadrados (grado {curve['grado_ajuste']}):</b> {escape(_polynomial_text(fit.coefficients, curve['grado_ajuste']))}<br/>"
                     f"con Q en L/s y H en m. R² = {fit.r_squared:.6f}. El punto de operación se calcula sobre este polinomio, no sobre la interpolación entre puntos.")
+        cat = case.get('bomba_catalogo')
+        if cat:
+            lo, hi = cat['rango_recomendado_l_s']
+            callout(f"<b>Origen de la curva:</b> catálogo VOGT «Serie Normalizada», modelo {escape(str(cat['modelo']))}, rodete {cat['diametro_mm']} mm, "
+                    f"{cat['rpm']} rpm (página {cat['pagina']}). Datos <b>digitalizados del dibujo del fabricante, pendientes de revisión humana</b>; "
+                    f"no sustituyen la curva certificada. Rango de funcionamiento recomendado: {lo:.2f} a {hi:.2f} L/s. Curvas de agua a 20 °C, 1000 kg/m³.", _WARN_BG)
         note('La eficiencia de la bomba se toma de la curva por punto si se ingresó; si no, se usa un valor constante asumido (no medido).' if not has_eta
              else 'La eficiencia de cada punto de la curva se interpola al caudal de operación.')
         if results:
