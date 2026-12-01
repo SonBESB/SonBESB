@@ -286,6 +286,75 @@ Validacion: `tests/test_pump_comparison.py` contrasta contra solucion cerrada (b
 sistema H = Hs + kQ^2, con afinidad y N en paralelo/serie) y verifica que el nominal de una candidata
 coincide con la ruta de calculo principal.
 
+## Catalogo de bombas normalizadas VOGT (serie N / NM) y selector
+
+Fuente: catalogo del fabricante "VOGT - Serie Normalizada: Catalogo de Seleccion" (130 paginas, 50 Hz; curvas en las paginas
+39 a 125, indice en la 38). Archivo de datos: `data_sources/pump_catalog/vogt_serie_n_nm.json`. Modulos:
+`core/hydraulics/pump_catalog.py` (datos y selector), `ui/pump_catalog_view.py` (interfaz),
+`tools/extract_vogt_catalog.py` (extraccion; herramienta de desarrollo, no corre en la app).
+
+**Como se obtuvieron los datos.** Las paginas de curvas son dibujo vectorial, no imagenes. Se leyo el trazo exacto de cada
+curva, se calibraron los ejes contra la rejilla y se convirtio a unidades fisicas (no se estimo "a ojo"). Cada curva trae
+el tramo grueso, que el propio catalogo define como **rango de funcionamiento recomendado** (pagina 34); no incluye el caudal
+a cero. La eficiencia no se lee: se DERIVA como eta = rho g Q H / P2 con rho = 1000 kg/m3 (condicion del catalogo: agua
+a 20 C, 1 cSt).
+
+**Control de calidad.**
+* Calibracion de ejes: residuo maximo por pagina <= 1,5 pt (< ~0,2 m / ~0,1 m3/h); si no se cumple, la pagina se rechaza.
+* Control independiente de eficiencia: la eficiencia maxima derivada de las curvas H y P2 se compara con la mayor impresa en
+  las isolineas del catalogo. En las paginas completas la diferencia media fue ~0,9 puntos porcentuales (max ~2,7). Si
+  supera 3 puntos, el modelo pierde potencia y eficiencia.
+* Coherencia fisica de las 300+ curvas: altura decreciente hacia el final, eficiencias entre ~11 % y ~87 %, sin picos
+  aislados (se descubrio y corrigio un pico espurio de un solo punto).
+* Cobertura: 76 de 87 paginas (60 con altura, potencia y eficiencia; 16 solo con curva de altura). **Pendientes** (curvas casi
+  superpuestas o etiquetas atipicas que no se pueden separar de forma fiable): paginas 56, 61, 67, 71, 72, 95, 105, 109,
+  110, 118, 123. Se listan en el propio JSON y en la aplicacion.
+
+**Que hace la aplicacion.**
+* Paso 3, "Cargar una bomba del catalogo": vuelca la curva del rodete elegido en la tabla de la bomba (editable), con la
+  velocidad nominal y el ajuste cubico. Si el punto de operacion resultante cae fuera del rango recomendado, avisa que es
+  extrapolacion y que no sirve para seleccionar.
+* Paso 4, "Selector de bombas VOGT": evalua cada rodete contra la curva del SISTEMA (tambien sin bomba elegida). El punto de
+  operacion se busca solo dentro del rango recomendado, interpolando linealmente los puntos reales (sin polinomio); si no
+  hay cruce ahi se descarta y se cuenta el motivo (sobrada / corta). Muestra Q, H, eficiencia, potencia electrica, motor
+  ISO 5199 sugerido (tabla de la pagina 19), NPSHr (curva unica del modelo; el catalogo pide >= 0,5 m de margen) y exceso de
+  caudal. Con otra densidad, la potencia se recalcula con rho real (la eficiencia es propiedad de la bomba).
+
+**Limitaciones declaradas.** Datos digitalizados, pendientes de revision humana: no sustituyen la curva certificada ni la
+confirmacion del fabricante. Curvas de agua limpia: para liquidos viscosos hay que corregir H, Q y eta (no se hace). Solo
+velocidades nominales (2900, 1450, 900 rpm) y rodetes discretos del catalogo. La seleccion es un criterio tecnico
+preliminar: no considera costo, disponibilidad ni curva de sistema variable.
+
+### Segundo catalogo: Calpeda NM / NMS / NM4 / NMS4
+
+Fuente: "Calpeda - Electrobombas centrifugas monobloc NM, NMS, NM4, NMS4", ed. 09/2026 (64 paginas). Archivo:
+`data_sources/pump_catalog/calpeda_nm_nms.json`, generado con `tools/extract_calpeda_catalog.py`.
+
+A diferencia del catalogo VOGT, este trae **tablas numericas** ("Prestaciones", paginas 5-6, 8-10, 13-14, 16-18): la altura
+H a cada caudal para cada modelo y rodete, **incluida la altura de cierre (Q = 0)**, y el motor (kW). Son numeros impresos
+por el fabricante, no una digitalizacion de dibujos (excepto la potencia y la eficiencia de la segunda etapa). Quedan: 81 modelos y 250 rodetes (NM 16, NMS 22, NM4 16, NMS4 27).
+
+* Un guion en la tabla significa "no especificado": la curva de cada rodete empieza en el primer caudal con valor; el valor a
+  Q = 0 es la altura de cierre. Al cargar la bomba en el paso 3 se antepone ese punto (dato del fabricante, no
+  extrapolacion), de modo que la comprobacion de presion de cierre usa el dato real.
+* **Control de calidad:** la fila en l/min de cada tabla debe coincidir con la de m3/h (se tolera el desborde de texto que el
+  PDF imprime en dos celdas de la pagina 18); cada curva debe ser fisicamente coherente (maximo en la primera mitad,
+  decreciente despues, tolerando el redondeo de 0,1 m; altura de cierre compatible con el primer tramo); y se eliminan las
+  filas duplicadas que `pdfplumber` devuelve para 4 paginas (se detecto porque el selector mostraba cada rodete repetido).
+  Verificado a mano contra la fila impresa NM 40/20A (cierre 57,5 m y 11 puntos) y contra el grafico de la pagina 22.
+* **Segunda etapa: potencia y eficiencia desde los graficos (paginas 20-35).** Cada modelo tiene 4 graficos apilados (altura,
+  potencia, eficiencia, NPSH). Se calibran los ejes contra la rejilla y se siguen las curvas de potencia y de eficiencia. La
+  validacion es fisica: se prueban todas las parejas (curva de potencia, curva de eficiencia) del bloque y solo se acepta la que
+  cumple eta_dibujada = rho g Q H / P usando la altura EXACTA de la tabla (diferencia media <= 3 puntos porcentuales).
+  Resultado honesto: **19 de 250 rodetes (8 %) en 9 modelos** pasaron (diferencia media 1,2 pp; maxima 2,7 pp); 22 fueron
+  rechazados por la validacion y 47 no tenian curvas separables. Se leyeron 33 bloques de ~55: la geometria de los graficos
+  varia mucho entre paginas y en varios casos las curvas estan demasiado juntas para separarlas. Los rodetes sin validacion
+  conservan solo su altura (exacta) y su motor; el selector no les calcula potencia ni eficiencia.
+* **NPSH de Calpeda: NO incluido.** Se puede leer del grafico, pero no tiene un control cruzado independiente (la eficiencia si
+  lo tiene) y subestimar el NPSH requerido llevaria a un riesgo de cavitacion.
+* Diametros de rodete (Ø): solo los 11 que el catalogo imprime como texto junto a la letra del rodete en el grafico de altura.
+* Los rodetes se identifican por letra (A, B, C, D, S, AR...), tal como en las tablas.
+
 ## Libreria de calculos guardados (Supabase)
 
 Modulo `core/hydraulics/pumping_library.py`. Persiste casos (el mismo

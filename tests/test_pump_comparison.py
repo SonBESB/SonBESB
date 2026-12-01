@@ -225,3 +225,10 @@ def test_matches_the_single_pump_path_used_by_the_main_calculation():
     power = compute_power(RHO, op.flow_m3_s, op.head_m, 0.75, 0.92)
     assert got.flow_m3_s == pytest.approx(op.flow_m3_s, rel=1e-12)
     assert got.electrical_w == pytest.approx(power.electrical_power_w, rel=1e-12)
+
+
+def test_no_intersection_status_is_readable_and_keeps_its_prefix():
+    r = evaluate_candidate(_candidate("Debil", 10.0, 1.0e5, 0.02), _system, RHO)[0]  # a=10 < Hs=12
+    assert r.status.startswith("SIN INTERSECCION")
+    assert "faltan 2.00 m" in r.status and "no logra vencer el desnivel" in r.status
+    assert "cambio de signo" not in r.status

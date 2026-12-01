@@ -27,7 +27,7 @@ from typing import Callable
 
 from core.hydraulics.affinity import PumpCurve, scale_by_affinity, twin_parallel, twin_series
 from core.hydraulics.curve_fit import PolynomialFit, fit_polynomial
-from core.hydraulics.operating_point import solve_operating_point
+from core.hydraulics.operating_point import explain_no_intersection, solve_operating_point
 from core.hydraulics.power import compute_power
 
 MAX_CANDIDATES = 5
@@ -116,7 +116,8 @@ def evaluate_candidate(
         if not op.found:
             results.append(
                 ScenarioResult(
-                    candidate.name, label, rpm, phi, False, f"SIN INTERSECCION: {op.reason}",
+                    candidate.name, label, rpm, phi, False,
+                    "SIN INTERSECCION: " + explain_no_intersection(fit.evaluate(0.0), system_head_fn(0.0), q_bound * 1000.0),
                     fit=fit, q_data_max_m3_s=max(q_pts),
                 )
             )
