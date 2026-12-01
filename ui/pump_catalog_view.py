@@ -39,7 +39,9 @@ def load_into_pump_form(model: CatalogModel, impeller: CatalogImpeller) -> None:
     st.session_state["pump_degree"] = _CUBIC_LABEL
     st.session_state["pump_no_pump_mode"] = False
     st.session_state["pump_catalog_loaded"] = {
-        "modelo": model.model, "serie": model.series, "rpm": model.rpm, "rodete": impeller.label, "diametro_mm": impeller.diameter_mm,
+        "fabricante": model.manufacturer, "modelo": model.model, "serie": model.series, "rpm": model.rpm, "rodete": impeller.label,
+        "diametro_mm": impeller.diameter_mm, "rodete_texto": impeller.display,
+        "altura_cierre_m": impeller.shutoff_head_m, "motor_catalogo_kw": impeller.motor_kw,
         "pagina": model.page, "estado": model.status,
         "rango_recomendado_l_s": [round(impeller.recommended_range_m3_h[0] / 3.6, 3), round(impeller.recommended_range_m3_h[1] / 3.6, 3)],
     }
@@ -52,38 +54,49 @@ def _model_label(m: CatalogModel) -> str:
 def render_catalog_loader(key_prefix: str) -> None:
     catalog: Catalog = load_catalog()
     loaded = st.session_state.get("pump_catalog_loaded")
-    with st.expander("📚 Cargar una bomba del catálogo VOGT (serie N / NM, 50 Hz)", expanded=False):
+    with st.expander("📚 Cargar una bomba de un catálogo de fabricante (VOGT, Calpeda)", expanded=False):
         st.caption(
-            "Digitalizado del catálogo «Serie Normalizada: Catálogo de Selección» de VOGT (agua a 20 °C, 1000 kg/m³). "
-            "Son datos del fabricante leídos del dibujo vectorial del PDF y pendientes de revisión humana: no sustituyen la "
-            "curva certificada. Solo incluyen el rango de funcionamiento recomendado por el fabricante (sin caudal cero)."
+            "Datos de catálogos de fabricantes, pendientes de revisión humana: no sustituyen la curva certificada ni la "
+            "confirmación del fabricante. VOGT está digitalizado del dibujo de sus curvas (agua a 20 °C, 1000 kg/m³); Calpeda se "
+            "transcribe de sus tablas impresas. Solo incluyen el rango de uso del fabricante."
         )
-        rpms = sorted({m.rpm for m in catalog.models}, reverse=True)
-        c1, c2, c3 = st.columns(3)
-        rpm = c1.selectbox("Velocidad (rpm)", rpms, format_func=lambda r: f"{r} rpm ({ {2900: 2, 1450: 4, 900: 6}[r] } polos)", key=f"{key_prefix}_cat_rpm")
-        models = [m for m in catalog.models if m.rpm == rpm]
-        model_idx = c2.selectbox("Modelo", range(len(models)), format_func=lambda i: _model_label(models[i]), key=f"{key_prefix}_cat_model_{rpm}")
+        makers = list(catalog.manufacturers)
+        c0, c1, c2, c3 = st.columns([1.1, 1, 1, 1])
+        maker = c0.selectbox("Fabricante", makers, key=f"{key_prefix}_cat_maker")
+        by_maker = [m for m in catalog.models if m.manufacturer == maker]
+        rpms = sorted({m.rpm for m in by_maker}, reverse=True)
+        rpm = c1.selectbox("Velocidad (rpm)", rpms, format_func=lambda r: f"{r} rpm ({ {2900: 2, 1450: 4, 900: 6}[r] } polos)", key=f"{key_prefix}_cat_rpm_{maker}")
+        models = [m for m in by_maker if m.rpm == rpm]
+        model_idx = c2.selectbox("Modelo", range(len(models)), format_func=lambda i: _model_label(models[i]), key=f"{key_prefix}_cat_model_{maker}_{rpm}")
         model = models[model_idx]
-        imp_label = c3.selectbox("Diámetro de rodete", [i.label for i in model.impellers], format_func=lambda l: f"{l[1:]} mm", key=f"{key_prefix}_cat_imp_{rpm}_{model.model}")
+        imp_label = c3.selectbox("Rodete", [i.label for i in model.impellers], format_func=lambda l: _impeller(model, l).display, key=f"{key_prefix}_cat_imp_{maker}_{rpm}_{model.model}")
         imp = _impeller(model, imp_label)
         lo, hi = imp.recommended_range_m3_h
         eta_txt = f"{imp.best_efficiency * 100:.1f} %" if imp.best_efficiency else "no disponible"
+        extra = []
+        if imp.shutoff_head_m is not None:
+            extra.append(f"altura de cierre (Q = 0): {imp.shutoff_head_m:g} m (dato del catálogo)")
+        if imp.motor_kw:
+            extra.append(f"motor del fabricante: {imp.motor_kw:g} kW")
         st.markdown(
-            f"**{model.model}** · rodete {imp.diameter_mm} mm · {model.rpm} rpm · catálogo p. {model.page}  \n"
-            f"Rango recomendado: {lo / 3.6:.2f} a {hi / 3.6:.2f} L/s ({lo:.1f} a {hi:.1f} m³/h) · "
-            f"H: {imp.points[-1].h_m:.1f} a {max(p.h_m for p in imp.points):.1f} m · eficiencia máxima derivada: {eta_txt}"
+            f"**{maker} {model.model}** · {imp.display} · {model.rpm} rpm · catálogo p. {model.page}  \n"
+            f"Rango de uso: {lo / 3.6:.2f} a {hi / 3.6:.2f} L/s ({lo:.1f} a {hi:.1f} m³/h) · "
+            f"H: {imp.points[-1].h_m:.1f} a {max(p.h_m for p in imp.points):.1f} m · eficiencia máxima: {eta_txt}"
+            + ("  \n" + " · ".join(extra) if extra else "")
         )
         if model.status != "completo":
-            st.warning("Este modelo no tiene curva de potencia validada: se carga la curva de altura, y tendrás que ingresar una eficiencia constante asumida.")
+            st.warning("Este modelo no tiene curva de potencia/eficiencia en nuestros datos: se carga la curva de altura, y tendrás que ingresar una eficiencia constante asumida.")
         st.button("Cargar esta curva en la tabla de la bomba", key=f"{key_prefix}_cat_load", on_click=load_into_pump_form, args=(model, imp))
         if loaded:
-            st.success(f"Cargada: {loaded['modelo']} · rodete {loaded['diametro_mm']} mm · {loaded['rpm']} rpm (catálogo p. {loaded['pagina']}). Puedes editar la tabla.")
-        if catalog.pending_pages:
-            st.caption(
-                f"Cobertura: {len(catalog.models)} de {len(catalog.models) + len(catalog.pending_pages)} páginas de curvas "
-                f"({sum(1 for m in catalog.models if m.status == 'completo')} con potencia y eficiencia). "
-                f"Pendientes de lectura manual: {', '.join(str(p['pagina']) for p in catalog.pending_pages)}."
-            )
+            st.success(f"Cargada: {loaded.get('fabricante', 'VOGT')} {loaded['modelo']} · {loaded.get('rodete_texto', loaded['rodete'])} · {loaded['rpm']} rpm (catálogo p. {loaded['pagina']}). Puedes editar la tabla.")
+        for src in catalog.sources:
+            mk = src.get("fabricante", "VOGT")
+            n_models = sum(1 for m in catalog.models if m.manufacturer == mk)
+            pend = [p["pagina"] for p in catalog.pending_pages if p.get("fabricante") == mk]
+            line = f"{mk}: {n_models} modelos ({sum(1 for m in catalog.models if m.manufacturer == mk and m.status == 'completo')} con potencia y eficiencia)."
+            if pend:
+                line += f" Páginas pendientes de lectura manual: {', '.join(str(p) for p in pend)}."
+            st.caption(line)
 
 
 def render_catalog_selector(
@@ -98,6 +111,8 @@ def render_catalog_selector(
             "dentro del rango recomendado por el fabricante. Curvas de agua limpia a 20 °C: para líquidos viscosos hay que "
             "corregirlas. Datos digitalizados, pendientes de revisión humana."
         )
+        makers = list(catalog.manufacturers)
+        maker_sel = st.multiselect("Fabricantes", makers, default=makers, key=f"{key_prefix}_makers")
         c1, c2, c3 = st.columns(3)
         q_req = c1.number_input("Caudal mínimo requerido (L/s)", min_value=0.0, value=float(round(default_q_l_s, 2)), step=0.5, key=f"{key_prefix}_qreq",
                                 help="Solo se listan los rodetes que entregan al menos este caudal en su punto de operación. 0 = sin filtro.")
@@ -105,12 +120,13 @@ def render_catalog_selector(
         only_complete = c3.checkbox("Solo con potencia validada", value=False, key=f"{key_prefix}_complete",
                                     help="Oculta los modelos de los que solo se pudo leer la curva de altura (sin potencia ni eficiencia).")
         sort_label = st.radio("Ordenar por", list(_SORTS), horizontal=True, key=f"{key_prefix}_sort")
-        if not rpm_sel:
-            st.info("Elige al menos una velocidad.")
+        if not rpm_sel or not maker_sel:
+            st.info("Elige al menos un fabricante y una velocidad.")
             return rows_out
         result = select_pumps(
             catalog, system_head_fn, density, design_flow_m3_s=(q_req / 1000.0 if q_req > 0 else None),
             motor_efficiency=motor_efficiency_pct / 100.0, rpms=tuple(rpm_sel), include_partial=not only_complete,
+            manufacturers=tuple(maker_sel),
         )
         discarded = {k: v for k, v in result.discarded.items() if v}
         if not result.rows:
@@ -123,11 +139,11 @@ def render_catalog_selector(
         qcol = f"Q ({flow_unit})"
         for r in shown:
             rows_out.append({
-                "Modelo": r.model.model, "rpm": r.model.rpm, "Rodete (mm)": r.impeller.diameter_mm,
+                "Fabricante": r.model.manufacturer, "Modelo": r.model.model, "rpm": r.model.rpm, "Rodete": r.impeller.display,
                 qcol: round(r.flow_m3_s * 1000.0 * flow_scale, 2), "H (m)": round(r.head_m, 2),
                 "η (%)": round(r.efficiency * 100, 1) if r.efficiency is not None else None,
                 "P eléctrica (kW)": round(r.electrical_kw, 2) if r.electrical_kw is not None else None,
-                "Motor ISO 5199 (kW)": r.motor_kw,
+                "Motor ISO 5199 sugerido (kW)": r.motor_kw, "Motor del catálogo (kW)": r.catalog_motor_kw,
                 "NPSHr (m)": round(r.npsh_required_m, 2) if r.npsh_required_m is not None else None,
                 "Exceso de caudal (%)": round(r.flow_excess_pct, 1) if r.flow_excess_pct is not None else None,
                 "Pág.": r.model.page,
@@ -149,7 +165,7 @@ def render_catalog_selector(
         for i, r in enumerate(shown[:6]):
             color = _PALETTE[i % len(_PALETTE)]
             q_pts = [p.q_m3_h / 3600.0 * 1000.0 * flow_scale for p in r.impeller.points]
-            label = f"{r.model.model} · {r.impeller.diameter_mm} mm · {r.model.rpm} rpm"
+            label = f"{r.model.manufacturer} {r.model.model} · {r.impeller.display} · {r.model.rpm} rpm"
             fig.add_trace(go.Scatter(x=q_pts, y=[p.h_m for p in r.impeller.points], name=label, line=dict(color=color), hovertemplate="%{y:.2f} m"))
             fig.add_trace(go.Scatter(x=[r.flow_m3_s * 1000.0 * flow_scale], y=[r.head_m], mode="markers", showlegend=False, marker=dict(size=10, color=color),
                                      name=f"{label} · operación", hovertext=[f"Q={r.flow_m3_s * 1000.0 * flow_scale:.2f} {flow_unit}<br>H={r.head_m:.2f} m"], hovertemplate="%{hovertext}"))
@@ -166,7 +182,7 @@ def render_catalog_selector(
         st.caption("Cada curva se dibuja solo en el rango de funcionamiento recomendado por el fabricante.")
 
         options = list(range(len(shown)))
-        pick = st.selectbox("Usar una de estas opciones como bomba principal", options, format_func=lambda i: f"{shown[i].model.model} · {shown[i].impeller.diameter_mm} mm · {shown[i].model.rpm} rpm", key=f"{key_prefix}_pick")
+        pick = st.selectbox("Usar una de estas opciones como bomba principal", options, format_func=lambda i: f"{shown[i].model.manufacturer} {shown[i].model.model} · {shown[i].impeller.display} · {shown[i].model.rpm} rpm", key=f"{key_prefix}_pick")
         st.button("Cargar como bomba principal (paso 3)", key=f"{key_prefix}_use", on_click=load_into_pump_form, args=(shown[pick].model, shown[pick].impeller))
 
         buf = io.StringIO()

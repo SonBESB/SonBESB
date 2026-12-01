@@ -325,6 +325,28 @@ confirmacion del fabricante. Curvas de agua limpia: para liquidos viscosos hay q
 velocidades nominales (2900, 1450, 900 rpm) y rodetes discretos del catalogo. La seleccion es un criterio tecnico
 preliminar: no considera costo, disponibilidad ni curva de sistema variable.
 
+### Segundo catalogo: Calpeda NM / NMS / NM4 / NMS4
+
+Fuente: "Calpeda - Electrobombas centrifugas monobloc NM, NMS, NM4, NMS4", ed. 09/2026 (64 paginas). Archivo:
+`data_sources/pump_catalog/calpeda_nm_nms.json`, generado con `tools/extract_calpeda_catalog.py`.
+
+A diferencia del catalogo VOGT, este trae **tablas numericas** ("Prestaciones", paginas 5-6, 8-10, 13-14, 16-18): la altura
+H a cada caudal para cada modelo y rodete, **incluida la altura de cierre (Q = 0)**, y el motor (kW). Son numeros impresos
+por el fabricante, no una digitalizacion de dibujos. Quedan: 81 modelos y 250 rodetes (NM 16, NMS 22, NM4 16, NMS4 27).
+
+* Un guion en la tabla significa "no especificado": la curva de cada rodete empieza en el primer caudal con valor; el valor a
+  Q = 0 es la altura de cierre. Al cargar la bomba en el paso 3 se antepone ese punto (dato del fabricante, no
+  extrapolacion), de modo que la comprobacion de presion de cierre usa el dato real.
+* **Control de calidad:** la fila en l/min de cada tabla debe coincidir con la de m3/h (se tolera el desborde de texto que el
+  PDF imprime en dos celdas de la pagina 18); cada curva debe ser fisicamente coherente (maximo en la primera mitad,
+  decreciente despues, tolerando el redondeo de 0,1 m; altura de cierre compatible con el primer tramo); y se eliminan las
+  filas duplicadas que `pdfplumber` devuelve para 4 paginas (se detecto porque el selector mostraba cada rodete repetido).
+  Verificado a mano contra la fila impresa NM 40/20A (cierre 57,5 m y 11 puntos) y contra el grafico de la pagina 22.
+* **Lo que este catalogo NO tiene en nuestros datos todavia:** eficiencia, potencia al eje, NPSH y diametros de rodete. Estan
+  en los graficos vectoriales de las paginas 20-35 (4 graficos por modelo) y no se han extraido; por eso estos modelos figuran
+  como `solo_curva_H`: el selector muestra Q, H y el motor del fabricante, pero no potencia electrica ni eficiencia.
+* Los rodetes se identifican por letra (A, B, C, D, S, AR...), tal como en las tablas.
+
 ## Libreria de calculos guardados (Supabase)
 
 Modulo `core/hydraulics/pumping_library.py`. Persiste casos (el mismo

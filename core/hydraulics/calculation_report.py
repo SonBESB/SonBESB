@@ -369,9 +369,11 @@ def build_calculation_pdf(case, figure=None):
         cat = case.get('bomba_catalogo')
         if cat:
             lo, hi = cat['rango_recomendado_l_s']
-            callout(f"<b>Origen de la curva:</b> catálogo VOGT «Serie Normalizada», modelo {escape(str(cat['modelo']))}, rodete {cat['diametro_mm']} mm, "
-                    f"{cat['rpm']} rpm (página {cat['pagina']}). Datos <b>digitalizados del dibujo del fabricante, pendientes de revisión humana</b>; "
-                    f"no sustituyen la curva certificada. Rango de funcionamiento recomendado: {lo:.2f} a {hi:.2f} L/s. Curvas de agua a 20 °C, 1000 kg/m³.", _WARN_BG)
+            maker = cat.get('fabricante', 'VOGT')
+            shut = f" Altura de cierre del catálogo: {cat['altura_cierre_m']:g} m." if cat.get('altura_cierre_m') is not None else ''
+            callout(f"<b>Origen de la curva:</b> catálogo {escape(str(maker))}, modelo {escape(str(cat['modelo']))}, {escape(str(cat.get('rodete_texto') or cat['rodete']))}, "
+                    f"{cat['rpm']} rpm (página {cat['pagina']}). Datos <b>del catálogo del fabricante, pendientes de revisión humana</b>; "
+                    f"no sustituyen la curva certificada. Rango de uso: {lo:.2f} a {hi:.2f} L/s.{shut}", _WARN_BG)
         note('La eficiencia de la bomba se toma de la curva por punto si se ingresó; si no, se usa un valor constante asumido (no medido).' if not has_eta
              else 'La eficiencia de cada punto de la curva se interpola al caudal de operación.')
         if results:

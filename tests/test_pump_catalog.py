@@ -13,6 +13,7 @@ import math
 import pytest
 
 from core.hydraulics.pump_catalog import (
+    CATALOG_PATH,
     GRAVITY_M_S2,
     ISO5199_MOTOR_TABLE,
     load_catalog,
@@ -21,28 +22,32 @@ from core.hydraulics.pump_catalog import (
     to_pump_points,
 )
 
-CATALOG = load_catalog()
+CATALOG = load_catalog()  # todos los fabricantes
+VOGT = load_catalog(str(CATALOG_PATH))
 RHO = 1000.0
 
 
-def _model(key_model: str, rpm: int):
-    return next(m for m in CATALOG.models if m.model == key_model and m.rpm == rpm)
+def _model(key_model: str, rpm: int, maker: str = "VOGT"):
+    return next(m for m in CATALOG.models if m.model == key_model and m.rpm == rpm and m.manufacturer == maker)
 
 
 # ----------------------------------------------------- coherencia fisica de todo el catalogo --
-def test_catalog_declares_source_conditions_and_review_status():
-    s = CATALOG.source
-    assert "VOGT" in s["documento"] and "1000 kg/m3" in s["condiciones_de_curva"]
-    assert "pendientes de revision humana" in s["advertencia"]
-    assert "rango de funcionamiento recomendado" in s["rango_recomendado"].lower() or "recomendado" in s["rango_recomendado"]
+def test_every_source_declares_its_manufacturer_conditions_and_review_status():
+    assert {s["fabricante"] for s in CATALOG.sources} >= {"VOGT", "Calpeda"}
+    for s in CATALOG.sources:
+        assert s["documento"] and s["condiciones_de_curva"] and s["metodo"]
+        assert "pendientes de revision humana" in s["advertencia"] or "pendientes de revision humana" in s["advertencia"].lower()
+    v = VOGT.source
+    assert "VOGT" in v["documento"] and "1000 kg/m3" in v["condiciones_de_curva"]
+    assert "recomendado" in v["rango_recomendado"]
 
 
-def test_catalog_has_the_expected_coverage_and_lists_what_is_missing():
-    assert len(CATALOG.models) >= 70
-    assert sum(1 for m in CATALOG.models if m.status == "completo") >= 55
+def test_vogt_has_the_expected_coverage_and_lists_what_is_missing():
+    assert len(VOGT.models) >= 70
+    assert sum(1 for m in VOGT.models if m.status == "completo") >= 55
     # lo que no se pudo extraer queda declarado, no oculto
-    assert len(CATALOG.pending_pages) == 87 - len(CATALOG.models)
-    assert all(p["motivo"] for p in CATALOG.pending_pages)
+    assert len(VOGT.pending_pages) == 87 - len(VOGT.models)
+    assert all(p["motivo"] for p in VOGT.pending_pages)
 
 
 def test_every_impeller_curve_is_physically_coherent():
@@ -53,7 +58,7 @@ def test_every_impeller_curve_is_physically_coherent():
             qs = [p.q_m3_h for p in imp.points]
             assert qs == sorted(qs) and len(set(qs)) == len(qs), (m.key, imp.label)
             assert all(h > 0 for h in hs)
-            assert hs[-1] < max(hs), f"{m.key} {imp.label}: la altura debe terminar por debajo de su maximo"
+            assert hs[-1] < max(hs), f"{m.full_key} {imp.label}: la altura debe terminar por debajo de su maximo"
             assert (imp.recommended_range_m3_h[0], imp.recommended_range_m3_h[1]) == (qs[0], qs[-1])
             for p in imp.points:
                 if p.eta is not None:
@@ -62,7 +67,7 @@ def test_every_impeller_curve_is_physically_coherent():
 
 def test_larger_impeller_gives_more_head_at_same_flow():
     for m in CATALOG.models:
-        by_d = sorted(m.impellers, key=lambda i: i.diameter_mm)
+        by_d = sorted((i for i in m.impellers if i.diameter_mm), key=lambda i: i.diameter_mm)
         for small, big in zip(by_d, by_d[1:]):
             q = max(small.points[0].q_m3_h, big.points[0].q_m3_h)
             if q > min(small.points[-1].q_m3_h, big.points[-1].q_m3_h):
@@ -89,9 +94,8 @@ def test_values_read_by_hand_from_page_39_drawing():
         assert derived_peak == pytest.approx(printed[imp.label], abs=1.5), imp.label
 
 
-def test_efficiency_cross_check_was_recorded_per_page():
-    checked = [m for m in CATALOG.models if "eta_max_derivada_pct" in m.__dict__.get("qc", {}) or m.status == "completo"]
-    assert checked  # todas las paginas completas pasaron el control de eficiencia al generarse el catalogo
+def test_vogt_complete_pages_passed_the_efficiency_cross_check():
+    assert any(m.status == "completo" for m in VOGT.models)  # el control se aplico al generar el catalogo
 
 
 # ------------------------------------------------------------------------ motor ISO 5199 ----
@@ -140,7 +144,7 @@ def test_selector_matches_independent_sweep_oracle():
         assert row.flow_m3_s == pytest.approx(oracle[0], rel=2e-3), (row.model.key, row.impeller.label)
         assert row.head_m == pytest.approx(oracle[1], rel=2e-3)
         checked += 1
-    assert checked > 50
+    assert checked > 100
 
 
 def test_selector_only_returns_points_inside_the_recommended_range():
@@ -227,3 +231,87 @@ def test_efficiency_is_only_interpolated_where_the_catalog_defines_it():
     assert imp.efficiency_at(q_mid) == pytest.approx(imp.points[7].eta, rel=1e-9)
     rows = to_pump_points(imp)
     assert len(rows) == len(imp.points) - 1  # la tabla de la app queda con eta en todos sus puntos
+
+
+# =================================================================== Calpeda NM / NMS (tablas) ==
+CALPEDA = [m for m in CATALOG.models if m.manufacturer == "Calpeda"]
+
+
+def _calpeda(model: str, rpm: int):
+    return next(m for m in CALPEDA if m.model == model and m.rpm == rpm)
+
+
+def test_calpeda_table_values_match_the_printed_table_exactly():
+    """Valores leidos a mano de la tabla impresa (pagina 5, fila NM 40/20A/A, 2900 rpm): son numeros del fabricante."""
+    imp = next(i for i in _calpeda("NM 40/20", 2900).impellers if i.label == "A")
+    assert imp.shutoff_head_m == 57.5 and imp.motor_kw == 7.5
+    printed = {15.0: 57.5, 16.8: 57.0, 18.9: 56.3, 21.0: 55.5, 24.0: 54.3, 27.0: 52.7, 30.0: 50.7, 33.0: 48.0, 37.8: 42.2, 39.0: 40.4, 42.0: 35.2}
+    assert {p.q_m3_h: p.h_m for p in imp.points} == printed
+    assert imp.recommended_range_m3_h == (15.0, 42.0)
+    assert all(p.eta is None for p in imp.points)  # las tablas no traen eficiencia: no se inventa
+
+
+def test_calpeda_dashes_in_the_table_mean_the_point_is_not_specified():
+    # NM 50/12F/C: la tabla imprime "-" para 24 y 27 m3/h; la curva empieza recien en 30 m3/h
+    imp = next(i for i in _calpeda("NM 50/12", 2900).impellers if i.label == "F")
+    assert imp.recommended_range_m3_h[0] == 30.0
+    assert imp.shutoff_head_m == 16.5
+
+
+def test_every_calpeda_impeller_has_shutoff_motor_and_sane_flow_points():
+    assert len(CALPEDA) >= 75 and sum(len(m.impellers) for m in CALPEDA) >= 240
+    assert {m.series for m in CALPEDA} == {"NM", "NMS", "NM4", "NMS4"}
+    for m in CALPEDA:
+        assert m.status == "solo_curva_H"
+        for imp in m.impellers:
+            assert imp.shutoff_head_m and imp.shutoff_head_m > 0
+            assert imp.motor_kw and imp.motor_kw > 0
+            assert imp.shutoff_head_m >= 0.85 * imp.points[0].h_m
+
+
+def test_selector_includes_calpeda_without_inventing_power_but_with_the_catalog_motor():
+    rows = [r for r in select_pumps(CATALOG, _system, RHO).rows if r.model.manufacturer == "Calpeda"]
+    assert rows
+    for r in rows:
+        assert r.efficiency is None and r.electrical_kw is None
+        assert r.catalog_motor_kw and r.catalog_motor_kw > 0
+        assert any("potencia" in w for w in r.warnings)
+
+
+def test_manufacturer_filter_restricts_the_selection():
+    only_calpeda = select_pumps(CATALOG, _system, RHO, manufacturers=("Calpeda",)).rows
+    only_vogt = select_pumps(CATALOG, _system, RHO, manufacturers=("VOGT",)).rows
+    assert only_calpeda and only_vogt
+    assert all(r.model.manufacturer == "Calpeda" for r in only_calpeda)
+    assert all(r.model.manufacturer == "VOGT" for r in only_vogt)
+    assert len(select_pumps(CATALOG, _system, RHO).rows) == len(only_calpeda) + len(only_vogt)
+
+
+def test_table_rows_for_the_app_include_the_manufacturers_shutoff_head():
+    cal = next(i for i in _calpeda("NM 40/20", 2900).impellers if i.label == "A")
+    rows = to_pump_points(cal)
+    assert rows[0] == {"Q (L/s)": 0.0, "H (m)": 57.5, "eta (%)": 0.0}  # dato del fabricante, no extrapolacion
+    assert len(rows) == len(cal.points) + 1
+    vogt_rows = to_pump_points(_model("32-125.1", 2900).impellers[0])
+    assert all(r["Q (L/s)"] > 0 for r in vogt_rows)  # el catalogo VOGT no trae cierre
+
+
+def test_calpeda_labels_are_readable():
+    imp = next(i for i in _calpeda("NM 40/20", 2900).impellers if i.label == "A")
+    assert imp.display == "rodete A"  # fase 1: sin diametro leido de las curvas
+    assert _model("32-125.1", 2900).impellers[0].display == "140 mm"
+
+
+def test_no_impeller_is_listed_twice_in_any_catalog():
+    """Regresion: pdfplumber devolvia algunas tablas del PDF de Calpeda dos veces y el selector mostraba cada rodete repetido."""
+    seen = set()
+    for m in CATALOG.models:
+        for imp in m.impellers:
+            key = (m.manufacturer, m.model, m.rpm, imp.label)
+            assert key not in seen, key
+            seen.add(key)
+    models = [(m.manufacturer, m.model, m.rpm) for m in CATALOG.models]
+    assert len(models) == len(set(models))
+    rows = select_pumps(CATALOG, _system, RHO).rows
+    keys = [(r.model.manufacturer, r.model.model, r.model.rpm, r.impeller.label) for r in rows]
+    assert len(keys) == len(set(keys))

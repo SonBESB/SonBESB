@@ -7,7 +7,8 @@
   "condiciones_de_curva": "Agua a 20 C, viscosidad cinematica 1 cSt, densidad 1000 kg/m3 (catalogo, pagina 34).",
   "metodo": "Datos leidos del trazo vectorial de las curvas del PDF (no estimados a ojo) y convertidos con los ejes calibrados contra la rejilla. La eficiencia se DERIVA como eta = rho*g*Q*H/P2 (rho = 1000 kg/m3) y se contrasta por pagina con las eficiencias impresas en las isolineas del catalogo.",
   "rango_recomendado": "El catalogo indica que la parte gruesa de cada curva es el rango de funcionamiento recomendado y que las partes delgadas no son recomendables (pagina 34). Los puntos de este archivo cubren SOLO la parte gruesa; el caudal a cero (cierre) no esta incluido.",
-  "advertencia": "Datos digitalizados del catalogo del fabricante, pendientes de revision humana. No sustituyen la curva certificada ni la confirmacion de VOGT para una compra. Margen de NPSH recomendado por el catalogo: al menos 0,5 m. No usar caudales minimos inferiores a 0,1 x Qmax."
+  "advertencia": "Datos digitalizados del catalogo del fabricante, pendientes de revision humana. No sustituyen la curva certificada ni la confirmacion de VOGT para una compra. Margen de NPSH recomendado por el catalogo: al menos 0,5 m. No usar caudales minimos inferiores a 0,1 x Qmax.",
+  "fabricante": "VOGT"
  },
  "modelos": [
   {

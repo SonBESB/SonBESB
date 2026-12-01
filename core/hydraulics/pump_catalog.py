@@ -31,7 +31,8 @@ from typing import Callable
 
 from core.hydraulics.operating_point import solve_operating_point
 
-CATALOG_PATH = Path(__file__).resolve().parents[2] / "data_sources" / "pump_catalog" / "vogt_serie_n_nm.json"
+CATALOG_DIR = Path(__file__).resolve().parents[2] / "data_sources" / "pump_catalog"
+CATALOG_PATH = CATALOG_DIR / "vogt_serie_n_nm.json"  # compatibilidad: catalogo original
 GRAVITY_M_S2 = 9.80665
 NPSH_SAFETY_MARGIN_M = 0.5  # el catalogo pide al menos 0,5 m (pagina 33)
 
@@ -66,10 +67,18 @@ class CatalogPoint:
 
 @dataclass(frozen=True)
 class CatalogImpeller:
-    label: str  # "/140"
-    diameter_mm: int
+    label: str  # "/140" (VOGT) o "A" (Calpeda)
+    diameter_mm: int | None
     recommended_range_m3_h: tuple[float, float]
     points: tuple[CatalogPoint, ...]
+    shutoff_head_m: float | None = None  # altura a Q = 0 impresa en el catalogo (si la trae)
+    motor_kw: float | None = None  # motor del fabricante para ese rodete (si el catalogo lo indica)
+
+    @property
+    def display(self) -> str:
+        if self.label.startswith("/"):
+            return f"{self.label[1:]} mm"
+        return f"{self.label} (Ø{self.diameter_mm} mm)" if self.diameter_mm else f"rodete {self.label}"
 
     @property
     def eta_points(self) -> tuple[CatalogPoint, ...]:
@@ -102,31 +111,45 @@ class CatalogModel:
     warnings: tuple[str, ...]
     impellers: tuple[CatalogImpeller, ...]
     npsh: tuple[tuple[float, float], ...]  # (Q m3/h, NPSH m)
+    manufacturer: str = "VOGT"
 
     @property
     def key(self) -> str:
         return f"{self.model} · {self.rpm} rpm"
 
+    @property
+    def full_key(self) -> str:
+        return f"{self.manufacturer} {self.model} · {self.rpm} rpm"
+
 
 @dataclass(frozen=True)
 class Catalog:
-    source: dict
+    sources: tuple[dict, ...]
     models: tuple[CatalogModel, ...]
     pending_pages: tuple[dict, ...]
 
+    @property
+    def source(self) -> dict:  # compatibilidad: primera fuente
+        return self.sources[0]
 
-@lru_cache(maxsize=2)
-def load_catalog(path: str | None = None) -> Catalog:
-    raw = json.loads(Path(path or CATALOG_PATH).read_text(encoding="utf-8"))
+    @property
+    def manufacturers(self) -> tuple[str, ...]:
+        return tuple(dict.fromkeys(m.manufacturer for m in self.models))
+
+
+def _load_one(path: Path) -> tuple[dict, list[CatalogModel], list[dict]]:
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    maker = raw["fuente"].get("fabricante", "VOGT")
     models = []
     for m in raw["modelos"]:
         impellers = tuple(
             CatalogImpeller(
-                label=r["etiqueta"], diameter_mm=r["diametro_mm"], recommended_range_m3_h=tuple(r["rango_recomendado_m3_h"]),
+                label=r["etiqueta"], diameter_mm=r.get("diametro_mm"), recommended_range_m3_h=tuple(r["rango_recomendado_m3_h"]),
                 points=tuple(
                     CatalogPoint(p["q_m3_h"], p["h_m"], p.get("p2_kw"), (p["eta_pct"] / 100.0) if p.get("eta_pct") is not None else None)
                     for p in r["puntos"]
                 ),
+                shutoff_head_m=r.get("cierre_h_m"), motor_kw=r.get("motor_kw"),
             )
             for r in m["rodetes"]
         )
@@ -134,10 +157,24 @@ def load_catalog(path: str | None = None) -> Catalog:
             CatalogModel(
                 model=m["modelo"], series=m["serie"], rpm=m["rpm"], poles=m.get("polos"), page=m["pagina"], status=m["estado"],
                 warnings=tuple(m.get("avisos", [])), impellers=impellers,
-                npsh=tuple((p["q_m3_h"], p["npsh_m"]) for p in m.get("npsh", [])),
+                npsh=tuple((p["q_m3_h"], p["npsh_m"]) for p in m.get("npsh", [])), manufacturer=maker,
             )
         )
-    return Catalog(source=raw["fuente"], models=tuple(models), pending_pages=tuple(raw.get("paginas_pendientes", [])))
+    pending = [dict(p, fabricante=maker) for p in raw.get("paginas_pendientes", [])]
+    return raw["fuente"], models, pending
+
+
+@lru_cache(maxsize=2)
+def load_catalog(path: str | None = None) -> Catalog:
+    """Carga un catalogo (``path``) o todos los JSON de data_sources/pump_catalog."""
+    files = [Path(path)] if path else sorted(CATALOG_DIR.glob("*.json"))
+    sources, models, pending = [], [], []
+    for f in files:
+        src, mods, pend = _load_one(f)
+        sources.append(src)
+        models.extend(mods)
+        pending.extend(pend)
+    return Catalog(sources=tuple(sources), models=tuple(models), pending_pages=tuple(pending))
 
 
 def _interp(xs: list[float], ys: list[float], x: float) -> float:
@@ -167,11 +204,12 @@ class SelectionRow:
     efficiency: float | None
     shaft_kw: float | None
     electrical_kw: float | None
-    motor_kw: float | None
+    motor_kw: float | None  # motor normalizado SUGERIDO (ISO 5199) para la potencia al eje calculada
     npsh_required_m: float | None
     flow_excess_pct: float | None  # (Q operacion - Q requerido) / Q requerido
     efficiency_vs_best: float | None  # eta en el punto / eta maxima de la curva de ese rodete
     warnings: tuple[str, ...] = ()
+    catalog_motor_kw: float | None = None  # motor que el fabricante indica para ese rodete
 
     @property
     def flow_l_s(self) -> float:
@@ -212,6 +250,7 @@ def select_pumps(
     series: str | None = None,
     rpms: tuple[int, ...] | None = None,
     include_partial: bool = True,
+    manufacturers: tuple[str, ...] | None = None,
 ) -> SelectionResult:
     """Evalua cada rodete del catalogo contra la curva del sistema.
 
@@ -225,6 +264,8 @@ def select_pumps(
                  "entrega menos que el caudal requerido": 0}
     for model in catalog.models:
         if series and model.series != series:
+            continue
+        if manufacturers and model.manufacturer not in manufacturers:
             continue
         if rpms and model.rpm not in rpms:
             continue
@@ -263,7 +304,7 @@ def select_pumps(
                     model=model, impeller=imp, flow_m3_s=q_m3_s, head_m=op.head_m, efficiency=eta, shaft_kw=shaft,
                     electrical_kw=electrical, motor_kw=motor, npsh_required_m=npsh_required_m(model, q_m3_s * 3600.0),
                     flow_excess_pct=((q_m3_s / design_flow_m3_s - 1.0) * 100.0) if design_flow_m3_s else None,
-                    efficiency_vs_best=best, warnings=tuple(warnings),
+                    efficiency_vs_best=best, warnings=tuple(warnings), catalog_motor_kw=imp.motor_kw,
                 )
             )
     rows.sort(key=lambda r: (r.electrical_kw is None, r.electrical_kw if r.electrical_kw is not None else r.flow_m3_s))
@@ -274,11 +315,16 @@ def to_pump_points(impeller: CatalogImpeller) -> list[dict]:
     """Filas Q (L/s), H (m), eta (%) para la tabla de curva de la aplicacion.
 
     La aplicacion exige eta en TODOS los puntos o en ninguno: si el rodete tiene eficiencia solo en parte de
-    sus puntos (le falta el de menor caudal), se entregan solo los puntos que la tienen.
+    sus puntos (le falta el de menor caudal), se entregan solo los puntos que la tienen. Si el catalogo trae la
+    altura de cierre (Q = 0) y el rodete no tiene eficiencia, se antepone: asi la altura de cierre de la
+    comprobacion de presion es un dato del fabricante y no una extrapolacion.
     """
-    pts = impeller.eta_points if impeller.has_efficiency else impeller.points
     use_eta = impeller.has_efficiency
-    return [
+    pts = impeller.eta_points if use_eta else impeller.points
+    rows = [
         {"Q (L/s)": round(p.q_l_s, 3), "H (m)": round(p.h_m, 2), "eta (%)": round(p.eta * 100.0, 1) if use_eta else 0.0}
         for p in pts
     ]
+    if not use_eta and impeller.shutoff_head_m is not None:
+        rows.insert(0, {"Q (L/s)": 0.0, "H (m)": round(impeller.shutoff_head_m, 2), "eta (%)": 0.0})
+    return rows

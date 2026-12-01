@@ -495,7 +495,7 @@ def render_pump_operating_point_tab(dark_mode: bool = False) -> None:
                 if not (lo_q - 1e-6 <= nominal["Q (L/s)"] <= hi_q + 1e-6):
                     st.warning(
                         f"El punto de operación ({nominal['Q (L/s)']:.2f} L/s) está FUERA del rango recomendado por el fabricante para "
-                        f"{loaded_pump['modelo']} rodete {loaded_pump['diametro_mm']} mm ({lo_q:.2f} a {hi_q:.2f} L/s): el resultado "
+                        f"{loaded_pump.get('fabricante', 'VOGT')} {loaded_pump['modelo']} {loaded_pump.get('rodete_texto', loaded_pump['rodete'])} ({lo_q:.2f} a {hi_q:.2f} L/s): el resultado "
                         "extrapola el ajuste de la curva y no debe usarse para seleccionar."
                     )
 

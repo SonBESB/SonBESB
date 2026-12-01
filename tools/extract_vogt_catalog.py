@@ -340,6 +340,7 @@ def derived_efficiency_peak(h_pts, p2_pts, rho=RHO_WATER) -> float | None:
 
 
 SOURCE = {
+    "fabricante": "VOGT",
     "documento": "VOGT - Serie Normalizada: Catalogo de Seleccion. Bombas Monoblock Serie NM y Cuerpo Rodamiento Serie N 50 Hz",
     "editor": "VOGT S.A.",
     "paginas_curvas": "39-125 (indice de curvas por modelo: pagina 38)",
