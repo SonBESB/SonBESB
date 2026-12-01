@@ -685,8 +685,27 @@ def pumping_main() -> None:
         dark_extra = f"""
     body, .stMarkdown, p, span, label, h1, h2, h3, h4, li {{color:{text_color};}}
     [data-testid="stCaptionContainer"], .stCaption {{color:#9fb3c8 !important;}}
-    [data-baseweb="input"], [data-baseweb="select"] > div, [data-baseweb="textarea"] {{background:#16233a !important; border-color:#2c4258 !important;}}
-    input, textarea {{background:transparent !important; color:{text_color} !important;}}
+    /* Streamlit actual ya no emite data-baseweb: se apunta a data-testid y role. */
+    [data-testid="stTextInputRootElement"], [data-testid="stNumberInputContainer"],
+    [data-testid="stTextAreaRootElement"], [data-testid="stSelectbox"] [role="group"],
+    [data-testid="stMultiSelect"] [role="group"], [data-testid="stFileUploaderDropzone"],
+    [data-baseweb="input"], [data-baseweb="select"] > div, [data-baseweb="textarea"]
+        {{background:#16233a !important; border-color:#2c4258 !important; color:{text_color} !important;}}
+    input, textarea {{background:transparent !important; color:{text_color} !important; -webkit-text-fill-color:{text_color} !important;}}
+    input::placeholder, textarea::placeholder {{color:#7f95ab !important; -webkit-text-fill-color:#7f95ab !important; opacity:1;}}
+    [data-testid="stNumberInputStepDown"], [data-testid="stNumberInputStepUp"]
+        {{background:#1d3048 !important; color:{text_color} !important;}}
+    [data-testid="stSelectbox"] svg, [data-testid="stNumberInputContainer"] svg {{fill:{text_color} !important; color:{text_color} !important;}}
+    [data-testid="stSelectboxVirtualDropdown"], [data-testid="stSelectboxVirtualDropdown"] ul,
+    ul[role="listbox"], [data-baseweb="popover"] > div
+        {{background:#16233a !important; color:{text_color} !important;}}
+    [role="option"], [role="option"] * {{background:transparent !important; color:{text_color} !important;}}
+    [role="option"]:hover, [role="option"][aria-selected="true"] {{background:#243a52 !important;}}
+    [data-testid="stBaseButton-secondary"] {{background:#16233a !important; color:{text_color} !important; border:1px solid #2c4258 !important;}}
+    [data-testid="stBaseButton-secondary"] * {{color:{text_color} !important;}}
+    [data-testid="stBaseButton-secondary"]:hover {{background:#1d3048 !important; border-color:#4fa3e3 !important;}}
+    [data-testid="stBaseButton-primary"], [data-testid="stBaseButton-primary"] * {{color:#ffffff !important;}}
+    [data-testid="stCheckbox"] label > div:first-of-type {{border-color:#4fa3e3 !important;}}
     [data-testid="stHeader"] {{background:rgba(10,20,32,0.0);}}
     hr {{border-color:#243a4f;}}
     """
