@@ -362,3 +362,16 @@ def test_warns_when_shaft_power_exceeds_the_manufacturers_motor():
     assert over, "en este sistema al menos un rodete debe superar su motor de catalogo"
     nm4020d = next(r for r in rows if r.model.model == "NM 40/20" and r.impeller.label == "D")
     assert nm4020d.shaft_kw > 4.0 and nm4020d.catalog_motor_kw == 4.0
+
+
+def test_fit_degree_is_always_valid_for_the_loaded_points():
+    """Regresion: al quitar la bomba del catalogo quedaba el ajuste cubico con la tabla de ejemplo de 3 puntos y la app se detenia
+    con "Se necesitan al menos 4 puntos para un ajuste de grado 3"."""
+    from ui.pump_catalog_view import degree_label_for
+
+    needed = {"Cúbica (grado 3)": 4, "Cuadrática (grado 2)": 3}
+    for m in CATALOG.models:
+        for imp in m.impellers:
+            n = len(to_pump_points(imp))
+            assert n >= needed[degree_label_for(n)], (m.full_key, imp.label, n)
+    assert needed[degree_label_for(3)] <= 3  # la tabla de ejemplo (3 puntos) admite el ajuste elegido
