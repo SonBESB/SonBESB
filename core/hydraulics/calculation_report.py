@@ -38,6 +38,8 @@ def _chart(figure):
     d = Drawing(width, height)
     traces = []
     for t in figure.data:
+        if t.meta == 'hover_helper':  # filas auxiliares del cuadro de hover: no se dibujan en el PDF
+            continue
         pts = [(float(x),float(y)) for x,y in zip(t.x,t.y) if math.isfinite(float(x)) and math.isfinite(float(y))]
         if pts:
             traces.append((t,pts))

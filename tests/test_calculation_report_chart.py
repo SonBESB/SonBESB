@@ -44,3 +44,13 @@ def test_pdf_chart_legend_uses_the_trace_names_the_user_set():
     fig = _figure()
     fig.data[0].name = "Bomba 1 - 1,5 HP"
     assert "Bomba 1 - 1,5 HP" in _texts(_chart(fig))
+
+
+def test_pdf_chart_ignores_hover_helper_rows():
+    # Las filas auxiliares que ordenan el cuadro de hover (meta="hover_helper") no son curvas:
+    # no deben dibujarse ni aparecer en la leyenda del PDF.
+    fig = _figure()
+    fig.add_trace(go.Scatter(x=[0, 60, 120], y=[18.0, 22.0, 30.0], name="aux", mode="lines", line=dict(width=0), meta="hover_helper"))
+    texts = _texts(_chart(fig))
+    assert "Sistema" in texts
+    assert "aux" not in texts

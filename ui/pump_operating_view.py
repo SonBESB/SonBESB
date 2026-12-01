@@ -366,11 +366,22 @@ def render_pump_operating_point_tab(dark_mode: bool = False) -> None:
         "; ".join(f"{e.velocity_m_s:.2f}" for e in p.segment_evaluations) if p.segment_evaluations else "0.00"
         for p in dense_sys
     ]
+    sys_x = [_q_disp(p.flow_m3_s) for p in dense_sys]
+    sys_y = [p.total_head_m for p in dense_sys]
     fig.add_trace(go.Scatter(
-        x=[_q_disp(p.flow_m3_s) for p in dense_sys], y=[p.total_head_m for p in dense_sys], name="Sistema", line=dict(color="orange", width=3),
-        customdata=list(zip(dense_losses, dense_velocities)),
-        hovertemplate="%{y:.2f} m · pérdidas %{customdata[0]:.2f} m · v %{customdata[1]} m/s",
+        x=sys_x, y=sys_y, name="Sistema", line=dict(color="orange", width=3),
+        hovertemplate="%{y:.2f} m",
     ))
+    # Filas auxiliares SOLO para el cuadro de hover (invisibles, sin leyenda, fuera del PDF): asi cada
+    # fila del cuadro es corta y el detalle del sistema queda ordenado en vez de una linea larguisima.
+    for helper_name, helper_data, helper_template in (
+        ("   ↳ pérdidas en tubería", dense_losses, "%{customdata:.2f} m"),
+        ("   ↳ velocidad", dense_velocities, "%{customdata} m/s"),
+    ):
+        fig.add_trace(go.Scatter(
+            x=sys_x, y=sys_y, mode="lines", name=helper_name, customdata=helper_data, hovertemplate=helper_template,
+            line=dict(width=0, color="rgba(0,0,0,0)"), showlegend=False, meta="hover_helper",
+        ))
 
     nominal_shutoff_head_m = None
     comparison_rows: list[dict] = []
@@ -566,6 +577,8 @@ def render_pump_operating_point_tab(dark_mode: bool = False) -> None:
             palette = [pump_color] + _SCENARIO_COLORS_TAIL
             color_index = -1
             for trace in fig.data[1:]:
+                if trace.meta == "hover_helper":
+                    continue  # fila auxiliar del hover: no es una curva
                 if trace.mode != "markers":
                     color_index += 1
                     trace.line.color = palette[color_index % len(palette)]
@@ -582,7 +595,7 @@ def render_pump_operating_point_tab(dark_mode: bool = False) -> None:
                 paper_bgcolor="#121d2c" if dark_mode else "white", plot_bgcolor="#121d2c" if dark_mode else "white",
                 hovermode="x unified",
                 hoverlabel=dict(
-                    font=dict(family=chart_font_family, size=max(chart_font_size + 4, 18)),
+                    font=dict(family=chart_font_family, size=chart_font_size),
                     bgcolor="#1c2e40" if dark_mode else "white",
                     bordercolor="#5c6f82" if dark_mode else "#333333",
                 ),
