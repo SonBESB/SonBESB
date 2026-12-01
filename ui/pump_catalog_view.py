@@ -19,6 +19,14 @@ import streamlit as st
 from core.hydraulics.pump_catalog import Catalog, CatalogImpeller, CatalogModel, load_catalog, select_pumps, to_pump_points
 
 _CUBIC_LABEL = "Cúbica (grado 3)"
+_QUADRATIC_LABEL = "Cuadrática (grado 2)"
+DEFAULT_RPM = 2900.0
+
+
+def degree_label_for(n_points: int) -> str:
+    """Modelo de ajuste valido para n puntos: cubico necesita >= 4 puntos y conviene tener holgura (>= 5);
+    con menos se usa el cuadratico (3 puntos lo determinan exactamente)."""
+    return _CUBIC_LABEL if n_points >= 5 else _QUADRATIC_LABEL
 _PALETTE = ["#155A8A", "#0599A5", "#AA4586", "#A66A12", "#6B61AA", "#527A42"]
 _SORTS = {
     "Menor potencia eléctrica": lambda r: (r.electrical_kw is None, r.electrical_kw if r.electrical_kw is not None else 0.0),
@@ -36,7 +44,7 @@ def load_into_pump_form(model: CatalogModel, impeller: CatalogImpeller) -> None:
     st.session_state["pump_curve_rows"] = to_pump_points(impeller)
     st.session_state["pump_curve_ver"] = int(st.session_state.get("pump_curve_ver", 0)) + 1
     st.session_state["pump_rpm_nominal"] = float(model.rpm)
-    st.session_state["pump_degree"] = _CUBIC_LABEL
+    st.session_state["pump_degree"] = degree_label_for(len(st.session_state["pump_curve_rows"]))
     st.session_state["pump_no_pump_mode"] = False
     st.session_state["pump_catalog_loaded"] = {
         "fabricante": model.manufacturer, "modelo": model.model, "serie": model.series, "rpm": model.rpm, "rodete": impeller.label,
@@ -45,6 +53,16 @@ def load_into_pump_form(model: CatalogModel, impeller: CatalogImpeller) -> None:
         "pagina": model.page, "estado": model.status,
         "rango_recomendado_l_s": [round(impeller.recommended_range_m3_h[0] / 3.6, 3), round(impeller.recommended_range_m3_h[1] / 3.6, 3)],
     }
+
+
+def clear_catalog_pump() -> None:
+    """Callback: quita la bomba del catalogo y vuelve a la tabla de ejemplo para ingresar una curva propia."""
+    st.session_state.pop("pump_catalog_loaded", None)
+    st.session_state.pop("pump_curve_rows", None)
+    st.session_state["pump_curve_ver"] = int(st.session_state.get("pump_curve_ver", 0)) + 1  # reinicia el editor de la curva
+    # la tabla de ejemplo tiene 3 puntos: el ajuste cubico (4+ puntos) haria fallar el calculo
+    st.session_state["pump_degree"] = _QUADRATIC_LABEL
+    st.session_state["pump_rpm_nominal"] = DEFAULT_RPM
 
 
 def _model_label(m: CatalogModel) -> str:
@@ -91,6 +109,7 @@ def render_catalog_loader(key_prefix: str) -> None:
         st.button("Cargar esta curva en la tabla de la bomba", key=f"{key_prefix}_cat_load", on_click=load_into_pump_form, args=(model, imp))
         if loaded:
             st.success(f"Cargada: {loaded.get('fabricante', 'VOGT')} {loaded['modelo']} · {loaded.get('rodete_texto', loaded['rodete'])} · {loaded['rpm']} rpm (catálogo p. {loaded['pagina']}). Puedes editar la tabla.")
+            st.button("✖ Quitar esta bomba del catálogo (volver a ingresar mi propia curva)", key=f"{key_prefix}_cat_clear", on_click=clear_catalog_pump)
         for src in catalog.sources:
             mk = src.get("fabricante", "VOGT")
             n_models = sum(1 for m in catalog.models if m.manufacturer == mk)

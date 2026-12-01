@@ -196,7 +196,7 @@ def render_pump_operating_point_tab(dark_mode: bool = False) -> None:
     # for the library's save/download/delete buttons) — Streamlit forbids
     # self-assigning those "trigger" widgets' session_state.
     _non_reassignable = {"pump_curve_editor", "pump_export", "pump_add_scenario", "pump_remove_scenario", "pump_pdf", "pump_demand_csv", "pump_req_upload"}
-    _non_reassignable |= {"pump_cmp_add", "pump_cmp_remove", "pump_cmp_csv", "pump_cat_load", "pump_catsel_use", "pump_catsel_csv"}
+    _non_reassignable |= {"pump_cmp_add", "pump_cmp_remove", "pump_cmp_csv", "pump_cat_load", "pump_cat_clear", "pump_catsel_use", "pump_catsel_csv"}
     for key in list(st.session_state):
         # data_editor (pump_cmp_curve_<i>) tampoco admite reasignacion, igual que pump_curve_editor.
         if key.startswith("pump_") and "_lib_" not in key and key not in _non_reassignable and not key.startswith(("pump_cmp_curve_", "pump_curve_editor")):
@@ -206,6 +206,15 @@ def render_pump_operating_point_tab(dark_mode: bool = False) -> None:
     stage = _render_stepper(stages, key="nav_stage")
     st.caption("Los valores iniciales son un ejemplo. Reemplázalos por los de tu instalación. Los cálculos se actualizan al cambiar un dato.")
     summary_slot = st.container()
+    # Interruptor VISIBLE para trabajar sin bomba: antes era un checkbox dentro del paso 3 y no se encontraba.
+    no_pump_mode = st.toggle(
+        "🚫 Calcular sin bomba (solo la curva de demanda del sistema)",
+        key="pump_no_pump_mode",
+        help="Apagado: se calcula el punto de operación con la curva de una bomba (paso 3). Encendido: no se usa ninguna bomba; "
+        "se calcula la curva de resistencia del sistema (Q vs H requerida) y una tabla descargable para enviar a proveedores.",
+    )
+    if no_pump_mode:
+        st.caption("Modo sin bomba: no se usa ninguna curva de bomba. Apaga el interruptor para volver a calcular con una bomba.")
     def go_stage(index):
         st.session_state.nav_stage = stages[index]
     with st.expander("1 · Líquido y desnivel", expanded=stage == stages[0]):
@@ -253,12 +262,6 @@ def render_pump_operating_point_tab(dark_mode: bool = False) -> None:
         segments, pn_labels, catalog_rows = _render_segments_section("pump", fluid=fluid)
         st.button("Continuar a bomba →", key="nav_to_pump", on_click=go_stage, args=(2,))
     with st.expander("3 · Datos de la bomba", expanded=stage == stages[2]):
-        no_pump_mode = st.checkbox(
-            "Aún no tengo bomba seleccionada — solo quiero la curva de demanda del sistema",
-            key="pump_no_pump_mode",
-            help="Genera la curva de resistencia del sistema (Q vs H requerida) y una tabla descargable "
-            "para enviar a proveedores, sin necesitar todavía la curva Q-H de un fabricante.",
-        )
         q_points, h_points, eta_points, degree = [], [], [], 0
         motor_efficiency_pct = flat_efficiency_pct = None
         scenarios = []
