@@ -44,6 +44,12 @@ from core.hydraulics.velocity_check import DEFAULT_MAX_VELOCITY_M_S, DEFAULT_MIN
 
 _DEGREE_LABELS = {"Constante (grado 0)": 0, "Lineal (grado 1)": 1, "Cuadrática (grado 2)": 2, "Cúbica (grado 3)": 3}
 _STEP_MARKS = ["①", "②", "③", "④", "⑤", "⑥"]
+_CHART_FONTS = {
+    "Times New Roman": "Times New Roman, Times, serif",
+    "Arial": "Arial, Helvetica, sans-serif",
+    "Calibri": "Calibri, Carlito, Arial, sans-serif",
+    "Courier New": "Courier New, Courier, monospace",
+}
 
 
 def _sigma_k_display(seg: PipeSegment):
@@ -365,7 +371,7 @@ def render_pump_operating_point_tab(dark_mode: bool = False) -> None:
         fig.add_trace(go.Scatter(
             x=[_q_disp(q) for q in q_plot], y=[pump_head_fn(q) for q in q_plot], name=scenario["label"],
             line=dict(dash="dot" if scenario["label"] != "Nominal" else "solid"),
-            hovertemplate=f"Q=%{{x:.2f}} {flow_unit}<br>H bomba=%{{y:.2f}} m<extra>{scenario['label']}</extra>",
+            hovertemplate=f"Q=%{{x:.2f}} {flow_unit}<br>H bomba=%{{y:.2f}} m",
         ))
 
         if op.found:
@@ -495,13 +501,33 @@ def render_pump_operating_point_tab(dark_mode: bool = False) -> None:
                 help="Cambia el caudal mostrado en el gráfico, el resumen de arriba y los resultados — sin tener que convertir a mano.",
             )
             with st.expander("Formato y descarga de la gráfica"):
+                st.caption("Los campos de texto que dejes vacíos usan el texto automático (el que ves en gris).")
                 chart_title = st.text_input("Título de la gráfica", value="Curva de bombeo · BESB Piping", key="pump_chart_title")
-                style_a, style_b, style_c = st.columns(3)
-                chart_font_size = style_a.number_input("Tamaño de letra", min_value=12, max_value=24, value=16, key="pump_chart_font_size")
+                xt_col, yt_col = st.columns(2)
+                x_title_text = xt_col.text_input("Texto del eje horizontal", value="", placeholder=f"Caudal ({flow_unit})", key="pump_chart_xtitle").strip() or f"Caudal ({flow_unit})"
+                y_title_text = yt_col.text_input("Texto del eje vertical", value="", placeholder="Altura (m)", key="pump_chart_ytitle").strip() or "Altura (m)"
+                legend_traces = [t for t in fig.data if t.showlegend is not False and t.mode != "markers"]
+                if legend_traces:
+                    st.markdown("**Nombres de las curvas en la leyenda**")
+                    name_cols = st.columns(min(len(legend_traces), 3))
+                    for i, trace in enumerate(legend_traces):
+                        typed = name_cols[i % len(name_cols)].text_input(
+                            f"Nombre de la curva {i + 1}", value="", placeholder=str(trace.name), key=f"pump_chart_legend_{i}",
+                        ).strip()
+                        if typed:
+                            trace.name = typed
+                font_label = st.selectbox("Tipo de letra", list(_CHART_FONTS), key="pump_chart_font_family")
+                chart_font_family = _CHART_FONTS[font_label]
+                sz1, sz2, sz3, sz4 = st.columns(4)
+                title_size = sz1.number_input("Tamaño del título", min_value=10, max_value=32, value=22, key="pump_chart_title_size")
+                chart_font_size = sz2.number_input("Tamaño de los textos de ejes", min_value=10, max_value=32, value=16, key="pump_chart_font_size")
+                tick_size = sz3.number_input("Tamaño de los números", min_value=8, max_value=28, value=14, key="pump_chart_tick_size")
+                legend_size = sz4.number_input("Tamaño de la leyenda", min_value=8, max_value=32, value=16, key="pump_chart_legend_size")
+                style_b, style_c = st.columns(2)
                 system_color = style_b.color_picker("Color del sistema", value="#526578", key="pump_chart_system_color")
                 pump_color = style_c.color_picker("Color de la bomba", value="#155A8A", key="pump_chart_pump_color")
                 export_format = st.selectbox("Formato de descarga", ["png", "svg"], key="pump_chart_format")
-                st.caption("Tipografía: Times New Roman, con alternativa serif si no está instalada en tu equipo. Sin logo. Descarga con el icono de cámara sobre la gráfica: PNG de alta resolución o SVG vectorial.")
+                st.caption("Si el tipo de letra elegido no está instalado en tu equipo se usa una alternativa similar. Sin logo. Descarga con el icono de cámara sobre la gráfica: PNG de alta resolución o SVG vectorial.")
             fig.data[0].line.color = system_color
             palette = [pump_color, "#0599A5", "#AA4586", "#A66A12", "#6B61AA", "#527A42"]
             color_index = -1
@@ -511,22 +537,32 @@ def render_pump_operating_point_tab(dark_mode: bool = False) -> None:
                     trace.line.color = palette[color_index % len(palette)]
                 else:
                     trace.marker.color = palette[color_index % len(palette)]
+            text_color = "#e6edf5" if dark_mode else "#111111"
             fig.update_layout(
-                title=dict(text=chart_title, x=0.5),
-                xaxis_title=f"Caudal ({flow_unit})", yaxis_title="Altura (m)", height=480,
-                margin=dict(l=25, r=25, t=70, b=60),
-                legend=dict(orientation="h", y=-0.2), template="plotly_dark" if dark_mode else "plotly_white",
-                font=dict(family="Times New Roman, Times, serif", size=chart_font_size, color="#e6edf5" if dark_mode else "#111111"),
+                title=dict(text=chart_title, x=0.5, xanchor="center", xref="paper", font=dict(family=chart_font_family, size=title_size, color=text_color)),
+                height=480,
+                margin=dict(l=25, r=25, t=max(70, title_size + 50), b=int(tick_size * 1.5 + chart_font_size * 1.7 + legend_size * 1.9 + 30)),
+                legend=dict(orientation="h", x=0.5, xanchor="center", y=0.0, yref="container", yanchor="bottom", font=dict(family=chart_font_family, size=legend_size, color=text_color)),
+                template="plotly_dark" if dark_mode else "plotly_white",
+                font=dict(family=chart_font_family, size=chart_font_size, color=text_color),
                 paper_bgcolor="#121d2c" if dark_mode else "white", plot_bgcolor="#121d2c" if dark_mode else "white",
                 hoverlabel=dict(
-                    font=dict(family="Times New Roman, Times, serif", size=max(chart_font_size + 4, 18)),
+                    font=dict(family=chart_font_family, size=max(chart_font_size + 4, 18)),
                     bgcolor="#1c2e40" if dark_mode else "white",
                     bordercolor="#5c6f82" if dark_mode else "#333333",
                 ),
             )
-            fig.update_xaxes(showline=True, linecolor="#5c6f82" if dark_mode else "#333333", ticks="outside", gridcolor="#223349" if dark_mode else "#e4e4e4")
-            fig.update_yaxes(showline=True, linecolor="#5c6f82" if dark_mode else "#333333", ticks="outside", gridcolor="#223349" if dark_mode else "#e4e4e4")
-            st.plotly_chart(fig, use_container_width=True, key="pump_operating_chart", config={
+            fig.update_xaxes(
+                title=dict(text=x_title_text, font=dict(family=chart_font_family, size=chart_font_size)),
+                tickfont=dict(family=chart_font_family, size=tick_size),
+                showline=True, linecolor="#5c6f82" if dark_mode else "#333333", ticks="outside", gridcolor="#223349" if dark_mode else "#e4e4e4",
+            )
+            fig.update_yaxes(
+                title=dict(text=y_title_text, font=dict(family=chart_font_family, size=chart_font_size)),
+                tickfont=dict(family=chart_font_family, size=tick_size),
+                showline=True, linecolor="#5c6f82" if dark_mode else "#333333", ticks="outside", gridcolor="#223349" if dark_mode else "#e4e4e4",
+            )
+            st.plotly_chart(fig, use_container_width=True, theme=None, key="pump_operating_chart", config={
                 "displaylogo": False,
                 "toImageButtonOptions": {"format": export_format, "filename": "BESB_Piping_curva", "width": 1600, "height": 1000, "scale": 2 if export_format == "png" else 1},
             })
@@ -1044,7 +1080,8 @@ def _render_export_section(key_prefix, fluid, segments, pn_labels, static_head_m
         ],
         "grafica": {
             "titulo": st.session_state.get("pump_chart_title", "Curva de bombeo · BESB Piping"),
-            "fuente": "Times New Roman, Times, serif", "tamano": st.session_state.get("pump_chart_font_size", 16),
+            "fuente": _CHART_FONTS.get(st.session_state.get("pump_chart_font_family", "Times New Roman"), _CHART_FONTS["Times New Roman"]),
+            "tamano": st.session_state.get("pump_chart_font_size", 16),
             "color_sistema": st.session_state.get("pump_chart_system_color", "#526578"),
             "color_bomba": st.session_state.get("pump_chart_pump_color", "#155A8A"),
         },
