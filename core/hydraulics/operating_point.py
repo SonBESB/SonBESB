@@ -76,3 +76,22 @@ def solve_operating_point(
     return OperatingPointResult(
         True, mid, pump_head_fn(mid), iterations, f"Biseccion alcanzo max_iter={max_iter} sin tol exacta."
     )
+
+
+def explain_no_intersection(pump_head_at_zero_m: float, system_head_at_zero_m: float, q_max_l_s: float) -> str:
+    """Motivo legible de una bomba sin interseccion con el sistema (para tablas y PDF).
+
+    Si a caudal cero la bomba ya entrega menos que lo que el sistema exige, no vence el
+    desnivel y no puede haber caudal. Si no, la curva de la bomba queda por encima de la
+    del sistema en todo el rango evaluado y el cruce, si existe, esta mas alla de el.
+    """
+    if pump_head_at_zero_m < system_head_at_zero_m:
+        return (
+            f"A caudal cero la bomba entrega {pump_head_at_zero_m:.2f} m y el sistema exige "
+            f"{system_head_at_zero_m:.2f} m (faltan {system_head_at_zero_m - pump_head_at_zero_m:.2f} m): "
+            "no logra vencer el desnivel, por eso no hay caudal."
+        )
+    return (
+        "La curva de la bomba queda por encima de la del sistema en todo el rango evaluado "
+        f"(hasta {q_max_l_s:.1f} L/s): el cruce, si existe, está más allá de ese caudal."
+    )

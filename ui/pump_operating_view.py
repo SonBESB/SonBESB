@@ -38,7 +38,7 @@ from core.hydraulics.curve_fit import fit_polynomial
 from core.hydraulics.fluids import FluidProperties, TemperatureOutOfRangeError, custom_fluid, water_properties
 from core.hydraulics.minor_losses import FITTING_K_DISCREPANCIES, FITTING_K_TABLE
 from core.hydraulics.npsh import DEFAULT_NPSH_SAFETY_MARGIN_M, check_npsh, npsh_available
-from core.hydraulics.operating_point import solve_operating_point
+from core.hydraulics.operating_point import explain_no_intersection, solve_operating_point
 from core.hydraulics.power import compute_power, hydraulic_power_w
 from core.hydraulics.pump_comparison import MAX_CANDIDATES, MAX_EXTRA_SPEEDS, PumpCandidate, compare_candidates, lowest_power_index
 from core.hydraulics.pressure_rating import PN_BAR_TABLE, build_shutoff_pressure_profile
@@ -452,10 +452,12 @@ def render_pump_operating_point_tab(dark_mode: bool = False) -> None:
                 }
             )
         else:
+            reason_text = explain_no_intersection(pump_head_fn(0.0), system_head_fn(0.0), q_bound * 1000)
             results.append(
                 {
                     "Escenario": scenario["label"], "Q (L/s)": None, "H (m)": None, "eta bomba (%)": None,
-                    "P hidráulica (kW)": None, "P eléctrica (kW)": None, "Estado": f"SIN INTERSECCION: {op.reason}",
+                    "P hidráulica (kW)": None, "P eléctrica (kW)": None, "Estado": "SIN INTERSECCION",
+                    "Motivo": reason_text,
                 }
             )
 
@@ -1112,7 +1114,7 @@ def _render_pump_comparison(candidates, system_head_fn, system_q, system_h, dens
                 "P hidráulica (kW)": round(r.hydraulic_w / 1000, 2) if r.hydraulic_w is not None else None,
                 "P eléctrica (kW)": round(r.electrical_w / 1000, 2) if r.electrical_w is not None else None,
                 "Estado": r.status.split(":")[0] if not r.found else r.status,
-                "Observaciones": " ".join(r.warnings) if r.warnings else (r.status if not r.found else ""),
+                "Observaciones": " ".join(r.warnings) if r.warnings else (r.status.split(": ", 1)[-1] if not r.found else ""),
             })
         if all(r["% de η máx. de su curva"] is None for r in rows):
             for r in rows:
@@ -1389,7 +1391,8 @@ def _render_export_section(key_prefix, fluid, segments, pn_labels, static_head_m
         "resultados_por_escenario": results,
         "npsh": None if npsh_result is None else {
             "npsh_disponible_m": npsh_result.npsh_available_m, "npsh_requerido_m": npsh_result.npsh_required_m,
-            "margen_seguridad_m": npsh_result.safety_margin_m, "passed": npsh_result.passed,
+            "margen_seguridad_m": npsh_result.safety_margin_m, "margen_real_m": npsh_result.margin_actual_m,
+            "passed": npsh_result.passed,
         },
         "presion_vs_pn": None if pressure_checks is None else [
             {"tramo": c.label, "presion_diseno_bar": c.max_design_pressure_bar, "clase_pn": c.pn_label, "pn_bar": c.pn_bar, "passed": c.passed}
@@ -1397,7 +1400,7 @@ def _render_export_section(key_prefix, fluid, segments, pn_labels, static_head_m
         ],
         "golpe_de_ariete": None if surge_result is None else {
             "celeridad_m_s": surge_result.wave_speed_m_s, "tiempo_critico_s": surge_result.critical_time_s,
-            "regimen": surge_result.closure_regime, "sobrepresion_m": surge_result.surge_head_m,
+            "tiempo_cierre_s": surge_result.closure_time_s, "regimen": surge_result.closure_regime, "sobrepresion_m": surge_result.surge_head_m,
             "presion_pico_m": surge_result.peak_pressure_head_m,
         },
         "_aviso": "MODELO DE INGENIERÍA generado por BESB Piping (core/hydraulics/) — no reemplaza cálculo de proveedor ni norma de diseño del proyecto.",
