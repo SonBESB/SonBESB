@@ -355,6 +355,28 @@ por el fabricante, no una digitalizacion de dibujos (excepto la potencia y la ef
 * Diametros de rodete (Ø): solo los 11 que el catalogo imprime como texto junto a la letra del rodete en el grafico de altura.
 * Los rodetes se identifican por letra (A, B, C, D, S, AR...), tal como en las tablas.
 
+## Equipos instalados (ablandador, filtro, medidor): factor K
+
+Cada tramo admite hasta 4 equipos con perdida propia (paso 2, "Equipos instalados en este tramo"). Su perdida se SUMA a las
+singulares del tramo, tanto en modo "detallar accesorios" como en modo "% de la friccion":
+
+    h_equipo = K * v^2 / (2 g),   v = Q / A   (con el diametro interior de ESE tramo)
+
+* **Dos formas de ingresarlo.** (1) El factor K directamente. (2) La perdida de carga que da la ficha del fabricante a un
+  caudal de referencia (m.c.a., bar o kPa; L/min, L/s o m3/h): la app calcula K = 2 g dH A^2 / Q_ref^2. Es la forma habitual,
+  porque un equipo casi nunca trae un K publicado.
+* **Por que el K sale tan grande.** Un ablandador de 2 m a 82 L/min en una tuberia de 96,8 mm da K = 1137, porque la
+  velocidad en la tuberia es solo 0,18 m/s. No es un error: el K de un equipo no es comparable con el de un codo (K ~ 0,3 a 1).
+* **Referencia del K.** Debe estar referido a la velocidad del tramo donde se instala. Si el fabricante lo refirio a otro
+  diametro D', se convierte K = K' (D/D')^4.
+* **Limite.** Se supone perdida proporcional a Q^2. Es una aproximacion valida cerca del caudal de la ficha; un lecho de
+  resina no es puramente cuadratico, asi que lejos de ese caudal la perdida real difiere. La perdida inicial es 0: no se asume
+  ninguna hasta que el usuario la ingresa.
+* `minor_head_loss_m` incluye los equipos (los balances y totales existentes siguen siendo correctos); `equipment_head_loss_m`
+  informa la parte que corresponde a los equipos. El PDF lista cada equipo con su K y desglosa esa parte.
+* Verificacion: el caso OT-120 con ablandador de 2 m + otras perdidas de 2 m reproduce exactamente los 31,887 m documentados
+  (`tests/test_equipment_loss.py`).
+
 ## Libreria de calculos guardados (Supabase)
 
 Modulo `core/hydraulics/pumping_library.py`. Persiste casos (el mismo
