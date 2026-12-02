@@ -355,6 +355,19 @@ por el fabricante, no una digitalizacion de dibujos (excepto la potencia y la ef
 * Diametros de rodete (Ø): solo los 11 que el catalogo imprime como texto junto a la letra del rodete en el grafico de altura.
 * Los rodetes se identifican por letra (A, B, C, D, S, AR...), tal como en las tablas.
 
+### Perdidas singulares: ingresar metros y convertir a %
+
+En el modo "estimar como % de la friccion" se puede elegir "Tengo la perdida en metros -> convertir a %": se ingresa la perdida
+singular conocida (m.c.a., bar o kPa) y el caudal al que se conoce (L/min, L/s o m3/h), y la app calcula
+
+    fraccion = perdida / hf(Q_ref),   hf = friccion del tramo (Darcy-Weisbach/Colebrook-White) a ese caudal.
+
+* El caudal es indispensable: la friccion del tramo depende del caudal, asi que un numero en metros solo equivale a un % a
+  UN caudal. Verificado con el caso OT-120: 0,00580 m de accesorios sobre hf = 0,05805 m (82 L/min) = 9,99 % (el 10 % original).
+* El % queda fijo en otros caudales. Es una buena aproximacion en regimen turbulento (accesorios y friccion crecen ~Q^2; frente
+  a un accesorio real de K constante la diferencia fue < 12 % en el rango probado) y peor en regimen laminar o de transicion.
+* El boton "Usar este % como valor fijo" copia el % calculado al campo de porcentaje. La perdida inicial es 0: no se asume nada.
+
 ## Equipos instalados (ablandador, filtro, medidor): factor K
 
 Cada tramo admite hasta 4 equipos con perdida propia (paso 2, "Equipos instalados en este tramo"). Su perdida se SUMA a las

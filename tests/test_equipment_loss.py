@@ -14,7 +14,7 @@ import pytest
 
 from core.hydraulics.calculation_report import build_calculation_pdf
 from core.hydraulics.operating_point import solve_operating_point
-from core.hydraulics.system_curve import PipeSegment, evaluate_segment, evaluate_system, k_from_head_loss
+from core.hydraulics.system_curve import PipeSegment, evaluate_segment, evaluate_system, k_from_head_loss, minor_fraction_from_loss
 
 G = 9.80665
 RHO, MU = 998.2, 1.002e-3
@@ -132,3 +132,53 @@ def test_pdf_lists_the_equipment_and_its_loss_matches_the_engine():
     assert "Ablandador" in text and "equipos" in text
     assert f"{ev.equipment_head_loss_m:.3f}" in text  # 2.000 m del ablandador, en el detalle
     assert f"{ev.minor_head_loss_m:.3f}" in text  # hs total = 10 % de hf + equipo
+
+
+# ------------------------------------------------------------ perdida en metros -> % de la friccion --
+def test_minor_loss_in_metres_converts_to_the_ot120_percent():
+    """Datos del caso OT-120 verificado por el usuario: hf = 0,05805 m y accesorios = 0,00580 m a 82 L/min => 10 %."""
+    fraction = minor_fraction_from_loss(_seg(), 0.00580, Q_OT120, RHO, MU)
+    assert fraction * 100 == pytest.approx(10.0, abs=0.05)
+
+
+def test_converted_percent_reproduces_the_given_loss_at_the_reference_flow():
+    loss = 0.35
+    q = 0.004
+    fraction = minor_fraction_from_loss(_seg(), loss, q, RHO, MU)
+    ev = evaluate_segment(_seg(minor_loss_fraction=fraction), q, RHO, MU)
+    assert ev.minor_head_loss_m == pytest.approx(loss, rel=1e-9)
+    # hecho a mano: fraccion = perdida / friccion sin accesorios a ese caudal
+    bare = evaluate_segment(_seg(), q, RHO, MU).friction_head_loss_m
+    assert fraction == pytest.approx(loss / bare, rel=1e-12)
+
+
+def test_converted_percent_stays_roughly_proportional_at_other_flows_in_turbulent_regime():
+    fraction = minor_fraction_from_loss(_seg(), 0.35, 0.004, RHO, MU)
+    for q in (0.003, 0.006):
+        ev = evaluate_segment(_seg(minor_loss_fraction=fraction), q, RHO, MU)
+        assert ev.minor_head_loss_m / ev.friction_head_loss_m == pytest.approx(fraction, rel=1e-12)  # fijo por construccion
+    # comparado con un accesorio real (K constante, ~Q^2) el % fijo se desvia poco en turbulento
+    area = math.pi * 0.0968**2 / 4
+    k = k_from_head_loss(0.35, 0.004, area)
+    q = 0.006
+    real = evaluate_segment(_seg(equipment=(("X", k),)), q, RHO, MU).minor_head_loss_m
+    approx = evaluate_segment(_seg(minor_loss_fraction=fraction), q, RHO, MU).minor_head_loss_m
+    assert approx == pytest.approx(real, rel=0.12)
+
+
+def test_zero_loss_is_zero_percent_and_invalid_inputs_are_rejected():
+    assert minor_fraction_from_loss(_seg(), 0.0, Q_OT120, RHO, MU) == 0.0
+    with pytest.raises(ValueError):
+        minor_fraction_from_loss(_seg(), 0.1, 0.0, RHO, MU)
+    with pytest.raises(ValueError):
+        minor_fraction_from_loss(_seg(), -0.1, Q_OT120, RHO, MU)
+    with pytest.raises(ValueError):
+        minor_fraction_from_loss(_seg(length_m=0.0), 0.1, Q_OT120, RHO, MU)
+
+
+def test_equipment_and_the_converted_percent_do_not_double_count():
+    q = 0.004
+    fraction = minor_fraction_from_loss(_seg(), 0.35, q, RHO, MU)
+    ev = evaluate_segment(_seg(minor_loss_fraction=fraction, equipment=(("Ablandador", 25.0),)), q, RHO, MU)
+    v = q / (math.pi * 0.0968**2 / 4)
+    assert ev.minor_head_loss_m == pytest.approx(0.35 + 25.0 * v**2 / (2 * G), rel=1e-9)

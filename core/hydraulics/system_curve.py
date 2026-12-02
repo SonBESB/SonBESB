@@ -19,7 +19,7 @@ reales — se declara asi en la UI.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from core.hydraulics.friction import GRAVITY_M_S2, FlowRegime, colebrook_white, darcy_weisbach_head_loss_m, reynolds_number
 from core.hydraulics.minor_losses import minor_loss_head_m, total_minor_loss_coefficient
@@ -100,6 +100,24 @@ class PipeSegment:
     @property
     def minor_loss_coefficient(self) -> float:
         return total_minor_loss_coefficient(self.fitting_counts)
+
+
+def minor_fraction_from_loss(segment: "PipeSegment", loss_m: float, flow_m3_s: float, density_kg_m3: float, viscosity_pa_s: float) -> float:
+    """Convierte una perdida singular conocida (m) a un caudal en la fraccion de la friccion del tramo a ese caudal.
+
+    fraccion = loss / hf(Q_ref). La fraccion resultante se mantiene fija en el modo "% de la friccion": en otros caudales
+    es una aproximacion buena en regimen turbulento (accesorios y friccion crecen de forma parecida, ~Q^2) y peor en regimen
+    laminar o de transicion.
+    """
+    if flow_m3_s <= 0:
+        raise ValueError("El caudal de referencia debe ser mayor que cero.")
+    if loss_m < 0:
+        raise ValueError("La perdida no puede ser negativa.")
+    bare = replace(segment, fitting_counts={}, minor_loss_fraction=0.0, equipment=())
+    hf = evaluate_segment(bare, flow_m3_s, density_kg_m3, viscosity_pa_s).friction_head_loss_m
+    if hf <= 0:
+        raise ValueError("La friccion del tramo a ese caudal es cero (longitud nula): no se puede expresar como % de la friccion.")
+    return loss_m / hf
 
 
 @dataclass(frozen=True)

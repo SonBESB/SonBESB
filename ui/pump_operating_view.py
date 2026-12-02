@@ -45,7 +45,7 @@ from ui.pump_catalog_view import render_catalog_loader, render_catalog_selector,
 from core.hydraulics.pump_comparison import MAX_CANDIDATES, MAX_EXTRA_SPEEDS, PumpCandidate, compare_candidates, lowest_power_index
 from core.hydraulics.pressure_rating import PN_BAR_TABLE, build_shutoff_pressure_profile
 from core.hydraulics.surge import PIPE_ELASTIC_MODULUS_PA, WATER_BULK_MODULUS_PA, compute_surge
-from core.hydraulics.system_curve import PipeSegment, build_system_curve, k_from_head_loss, evaluate_system, pressure_boundary_head_m, pressure_to_head_m
+from core.hydraulics.system_curve import PipeSegment, build_system_curve, k_from_head_loss, minor_fraction_from_loss, evaluate_system, pressure_boundary_head_m, pressure_to_head_m
 from core.hydraulics.velocity_check import DEFAULT_MAX_VELOCITY_M_S, DEFAULT_MIN_VELOCITY_M_S, check_velocity
 
 _DEGREE_LABELS = {"Constante (grado 0)": 0, "Lineal (grado 1)": 1, "Cuadrática (grado 2)": 2, "Cúbica (grado 3)": 3}
@@ -199,7 +199,7 @@ def render_pump_operating_point_tab(dark_mode: bool = False) -> None:
     _non_reassignable |= {"pump_cmp_add", "pump_cmp_remove", "pump_cmp_csv", "pump_cat_load", "pump_cat_clear", "pump_cat_clear_notice", "pump_catsel_use", "pump_catsel_csv"}
     for key in list(st.session_state):
         # data_editor (pump_cmp_curve_<i>) tampoco admite reasignacion, igual que pump_curve_editor.
-        if key.startswith("pump_") and "_lib_" not in key and key not in _non_reassignable and not key.startswith(("pump_cmp_curve_", "pump_curve_editor")):
+        if key.startswith("pump_") and "_lib_" not in key and key not in _non_reassignable and not key.startswith(("pump_cmp_curve_", "pump_curve_editor")) and "_minor_use_" not in key:
             st.session_state[key] = st.session_state[key]
     st.text_input("Nombre del proyecto / caso", value="Mi sistema de bombeo", key="pump_project_name", max_chars=120)
     stages = ["1 · Líquido", "2 · Tuberías", "3 · Bomba", "4 · Resultados"]
@@ -871,19 +871,61 @@ def _render_segments_section(key_prefix: str, show_pressure_class: bool = True, 
                                 st.caption(FITTING_K_DISCREPANCIES[name])
                 st.caption(f"Total de piezas: {sum(fitting_counts.values())} · ΣK = {sum(FITTING_K_TABLE[n]*c for n,c in fitting_counts.items()):.2f}")
             else:
-                pct = st.number_input(
-                    "Porcentaje sobre la pérdida por fricción del tramo (%)", min_value=0.0, max_value=200.0,
-                    value=10.0, step=1.0, key=f"{key_prefix}_minor_pct_{i}",
-                    help="Estimación gruesa de anteproyecto (la misma que ofrece PiezoCalc): hs = %×hf en vez de sumar K por accesorio real. Reemplázala por el detalle real apenas definas los accesorios.",
-                )
-                minor_loss_fraction = pct / 100.0
-                st.caption(f"Pérdidas singulares estimadas como {pct:g}% de la fricción de este tramo — NO es un cálculo por accesorio real.")
+                minor_loss_fraction = _render_minor_percent_input(key_prefix, i, length, di, roughness, fluid)
             equipment = _render_equipment_section(key_prefix, i, di, fluid)
             segments.append(PipeSegment(label=f"Tramo {i + 1}", length_m=length, inside_diameter_mm=di, roughness_mm=roughness, fitting_counts=fitting_counts, minor_loss_fraction=minor_loss_fraction, equipment=equipment))
             total_length += length
     if n_segments > 1:
         st.caption(f"Longitud total: {total_length:.2f} m")
     return segments, pn_labels, catalog_rows
+
+
+_MINOR_IN_PCT = "Porcentaje (%)"
+_MINOR_IN_LOSS = "Tengo la pérdida en metros → convertir a %"
+
+
+def _use_minor_percent(key_prefix: str, i: int, pct: float) -> None:
+    """Callback: deja el % calculado como valor fijo del campo de porcentaje y vuelve a ese modo."""
+    st.session_state[f"{key_prefix}_minor_pct_{i}"] = float(round(pct, 2))
+    st.session_state[f"{key_prefix}_minor_in_{i}"] = _MINOR_IN_PCT
+
+
+def _render_minor_percent_input(key_prefix: str, i: int, length_m: float, di_mm: float, roughness_mm: float, fluid) -> float:
+    """Pérdidas singulares como fraccion de la friccion: se ingresa el % o una perdida en metros que se convierte a %."""
+    how = st.radio("Cómo quiero ingresarlo", [_MINOR_IN_PCT, _MINOR_IN_LOSS], key=f"{key_prefix}_minor_in_{i}", horizontal=True)
+    if how == _MINOR_IN_PCT:
+        pct = st.number_input(
+            "Porcentaje sobre la pérdida por fricción del tramo (%)", min_value=0.0, max_value=200.0,
+            value=10.0, step=1.0, key=f"{key_prefix}_minor_pct_{i}",
+            help="Estimación gruesa de anteproyecto (la misma que ofrece PiezoCalc): hs = %×hf en vez de sumar K por accesorio real. Reemplázala por el detalle real apenas definas los accesorios.",
+        )
+        st.caption(f"Pérdidas singulares estimadas como {pct:g}% de la fricción de este tramo — NO es un cálculo por accesorio real.")
+        return pct / 100.0
+    rho = fluid.density_kg_m3 if fluid is not None else 998.2
+    mu = fluid.viscosity_pa_s if fluid is not None else 1.002e-3
+    c1, c2, c3, c4 = st.columns([1.2, 1, 1.2, 1])
+    loss = c1.number_input("Pérdida singular conocida", min_value=0.0, value=0.0, step=0.1, format="%.4f", key=f"{key_prefix}_minor_h_{i}",
+                           help="La pérdida total de accesorios de este tramo, en la unidad elegida. Empieza en 0: no se asume nada.")
+    h_unit = c2.selectbox("Unidad", ["m.c.a.", "bar", "kPa"], key=f"{key_prefix}_minor_hu_{i}")
+    q_ref = c3.number_input("medida a un caudal de", min_value=0.0, value=0.0, step=1.0, key=f"{key_prefix}_minor_q_{i}",
+                            help="El caudal al que se conoce esa pérdida. Hace falta porque la fricción del tramo depende del caudal.")
+    q_unit = c4.selectbox("Unidad ", ["L/min", "L/s", "m³/h"], key=f"{key_prefix}_minor_qu_{i}")
+    loss_m = loss if h_unit == "m.c.a." else loss * (1e5 if h_unit == "bar" else 1e3) / (rho * 9.80665)
+    q_m3_s = q_ref / {"L/min": 60000.0, "L/s": 1000.0, "m³/h": 3600.0}[q_unit]
+    if q_m3_s <= 0:
+        st.warning("Indica el caudal al que se conoce esa pérdida para poder convertirla a %. Mientras tanto no se suman pérdidas singulares.")
+        return 0.0
+    try:
+        fraction = minor_fraction_from_loss(PipeSegment("t", length_m=length_m, inside_diameter_mm=di_mm, roughness_mm=roughness_mm), loss_m, q_m3_s, rho, mu)
+    except ValueError as exc:
+        st.error(str(exc))
+        return 0.0
+    st.caption(
+        f"Equivale a **{fraction * 100:.2f} %** de la fricción de este tramo a {q_ref:g} {q_unit}. Ese % se mantiene fijo en otros caudales: "
+        "es una buena aproximación en régimen turbulento (accesorios y fricción crecen de forma parecida, ~Q²) y peor en régimen laminar."
+    )
+    st.button("Usar este % como valor fijo", key=f"{key_prefix}_minor_use_{i}", on_click=_use_minor_percent, args=(key_prefix, i, fraction * 100.0))
+    return fraction
 
 
 _EQ_MODE_LOSS = "Tengo la pérdida de carga a un caudal (ficha del fabricante)"
