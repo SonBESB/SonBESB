@@ -40,7 +40,7 @@ from core.hydraulics.minor_losses import FITTING_K_DISCREPANCIES, FITTING_K_TABL
 from core.hydraulics.npsh import DEFAULT_NPSH_SAFETY_MARGIN_M, check_npsh, npsh_available
 from core.hydraulics.operating_point import explain_no_intersection, solve_operating_point
 from core.hydraulics.power import compute_power, hydraulic_power_w
-from ui.pump_catalog_view import render_catalog_loader, render_catalog_selector
+from ui.pump_catalog_view import render_catalog_loader, render_catalog_selector, render_loaded_catalog_notice
 from core.hydraulics.pump_comparison import MAX_CANDIDATES, MAX_EXTRA_SPEEDS, PumpCandidate, compare_candidates, lowest_power_index
 from core.hydraulics.pressure_rating import PN_BAR_TABLE, build_shutoff_pressure_profile
 from core.hydraulics.surge import PIPE_ELASTIC_MODULUS_PA, WATER_BULK_MODULUS_PA, compute_surge
@@ -196,7 +196,7 @@ def render_pump_operating_point_tab(dark_mode: bool = False) -> None:
     # for the library's save/download/delete buttons) — Streamlit forbids
     # self-assigning those "trigger" widgets' session_state.
     _non_reassignable = {"pump_curve_editor", "pump_export", "pump_add_scenario", "pump_remove_scenario", "pump_pdf", "pump_demand_csv", "pump_req_upload"}
-    _non_reassignable |= {"pump_cmp_add", "pump_cmp_remove", "pump_cmp_csv", "pump_cat_load", "pump_cat_clear", "pump_catsel_use", "pump_catsel_csv"}
+    _non_reassignable |= {"pump_cmp_add", "pump_cmp_remove", "pump_cmp_csv", "pump_cat_load", "pump_cat_clear", "pump_cat_clear_notice", "pump_catsel_use", "pump_catsel_csv"}
     for key in list(st.session_state):
         # data_editor (pump_cmp_curve_<i>) tampoco admite reasignacion, igual que pump_curve_editor.
         if key.startswith("pump_") and "_lib_" not in key and key not in _non_reassignable and not key.startswith(("pump_cmp_curve_", "pump_curve_editor")):
@@ -215,6 +215,12 @@ def render_pump_operating_point_tab(dark_mode: bool = False) -> None:
     )
     if no_pump_mode:
         st.caption("Modo sin bomba: no se usa ninguna curva de bomba. Apaga el interruptor para volver a calcular con una bomba.")
+    use_catalogs = st.toggle(
+        "📚 Usar catálogos de bombas (VOGT, Calpeda)",
+        value=True, key="pump_use_catalogs",
+        help="Apagado: se ocultan el cargador de catálogos (paso 3) y el selector de bombas (paso 4). Sigues calculando con la curva de TU "
+        "bomba, que ingresas a mano en el paso 3. Los catálogos son opcionales.",
+    )
     def go_stage(index):
         st.session_state.nav_stage = stages[index]
     with st.expander("1 · Líquido y desnivel", expanded=stage == stages[0]):
@@ -656,10 +662,11 @@ def render_pump_operating_point_tab(dark_mode: bool = False) -> None:
                 help="Caudal vs. altura requerida por el sistema, sin depender de una curva de bomba — útil para enviar a proveedores.",
             )
             catalog_default_q = (nominal["Q (L/s)"] if nominal else (design_flow_l_s if (no_pump_mode and design_flow_l_s) else 10.0))
-            catalog_selection_rows = render_catalog_selector(
-                system_head_fn, system_q, system_h, fluid.density_kg_m3, st.session_state.get("pump_eta_motor", 92.0), catalog_default_q,
-                flow_unit, flow_scale, dark_mode, chart_font_family, text_color,
-            )
+            if use_catalogs:
+                catalog_selection_rows = render_catalog_selector(
+                    system_head_fn, system_q, system_h, fluid.density_kg_m3, st.session_state.get("pump_eta_motor", 92.0), catalog_default_q,
+                    flow_unit, flow_scale, dark_mode, chart_font_family, text_color,
+                )
             if not no_pump_mode:
                 with st.expander("Comparación de escenarios VDF", expanded=len(results) > 1):
                     st.dataframe(results, use_container_width=True, hide_index=True)
@@ -886,7 +893,10 @@ def _render_pump_curve_section(key_prefix: str):
         "La columna eta (%) es opcional: si se completa para TODOS los puntos, la eficiencia "
         "se trata como curva (no como valor constante) en cada escenario."
     )
-    render_catalog_loader(key_prefix)
+    if st.session_state.get("pump_use_catalogs", True):
+        render_catalog_loader(key_prefix)
+    else:
+        render_loaded_catalog_notice()
     default_rows = st.session_state.get("pump_curve_rows") or [
         {"Q (L/s)": 0.0, "H (m)": 38.0, "eta (%)": 0.0},
         {"Q (L/s)": 100.0, "H (m)": 34.0, "eta (%)": 0.0},
