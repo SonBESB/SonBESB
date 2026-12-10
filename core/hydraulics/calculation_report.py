@@ -238,6 +238,7 @@ def build_calculation_pdf(case, figure=None):
             fitting_counts=r['accesorios'],
             # El % de accesorios sobre la friccion tambien se aplica en el detalle: sin esto el PDF no cuadraria con la app.
             minor_loss_fraction=(r['perdidas_singulares_pct_friccion'] / 100.0) if r.get('perdidas_singulares_pct_friccion') is not None else None,
+            equipment=tuple((e['nombre'], float(e['k'])) for e in r.get('equipos', [])),
         )
         for r in case['tramos']
     ]
@@ -341,11 +342,15 @@ def build_calculation_pdf(case, figure=None):
             acc = f"ΣK = {sigma_k:.2f}"
         else:
             acc = 'Sin accesorios'
+        if r.get('equipos'):
+            acc += f" + equipos (K = {sum(e['k'] for e in r['equipos']):,.1f})"
         pipe_rows.append([r['label'], f"{r['longitud_m']:g}", f"{r['diametro_interior_mm']:g}", f"{r['rugosidad_mm']:g}", acc, r.get('clase_pn') or '—'])
     table(['Tramo', 'Longitud (m)', 'DI (mm)', 'Rugosidad (mm)', 'Accesorios', 'Clase PN'], pipe_rows, [70, 75, 65, 85, 120, 96], align=['L', 'R', 'R', 'R', 'C', 'C'])
     for r in case['tramos']:
         if r.get('perdidas_singulares_pct_friccion') is None and r['accesorios']:
             bullet(r['label'] + ': ' + ', '.join(f'{n}: {c} u. (K = {FITTING_K_TABLE[n]:g})' for n, c in r['accesorios'].items()))
+        for e in r.get('equipos', []):
+            bullet(f"{r['label']} · equipo «{e['nombre']}»: K = {e['k']:,.2f}, referido a la velocidad de este tramo; se suma a las pérdidas singulares.")
         cat = r.get('catalogo')
         if cat:
             prov = cat['provenance']
@@ -415,7 +420,7 @@ def build_calculation_pdf(case, figure=None):
         ['Factor de fricción, laminar', 'f = 64 / Re', 'Solución exacta para flujo laminar.'],
         ['Factor de fricción, turbulento (Colebrook-White)', '1/√f = -2·log10( ε/(3,7·D) + 2,51/(Re·√f) )', 'ε es la rugosidad absoluta. Se resuelve por iteración (Newton-Raphson).'],
         ['Pérdida por fricción (Darcy-Weisbach)', 'hf = f·(L/D)·v² / (2·g)', 'Energía que se pierde por rozamiento en un tramo de longitud L, expresada como altura de columna de líquido (m).'],
-        ['Pérdida en accesorios', 'hs = ΣK·v² / (2·g)', 'K es el coeficiente de cada accesorio. Si se ingresó como porcentaje de la fricción: hs = % · hf.'],
+        ['Pérdida en accesorios y equipos', 'hs = ΣK·v² / (2·g)', 'K es el coeficiente de cada accesorio. Si se ingresó como porcentaje de la fricción: hs = % · hf. Los equipos (ablandador, filtro...) se suman con su K: hs = hs_accesorios + K_equipo·v²/(2·g).'],
         ['Altura del sistema', 'H_sistema(Q) = Δz + Σhf + Σhs', 'Δz es el desnivel efectivo; se suman las pérdidas de todos los tramos. Es la altura que la bomba debe entregar.'],
         ['Punto de operación', 'H_bomba(Q) = H_sistema(Q)', 'El caudal de trabajo es donde ambas curvas se cruzan; se busca por bisección.'],
         ['Potencias', 'P_h = ρ·g·Q·H;   P_eje = P_h / η_bomba;   P_el = P_eje / η_motor', 'Hidráulica, al eje y eléctrica. Las eficiencias van en fracción (0,75 = 75 %).'],
@@ -433,6 +438,9 @@ def build_calculation_pdf(case, figure=None):
         table(['Tramo', 'DI (mm)', 'Área (m²)', 'v (m/s)', 'Re', 'Régimen', 'f', 'hf (m)', 'hs (m)'], seg_rows, [50, 42, 55, 45, 55, 66, 55, 50, 50],
               align=['L', 'R', 'R', 'R', 'R', 'C', 'R', 'R', 'R'])
         for e in detail.segment_evaluations:
+            if e.equipment_head_loss_m > 0:
+                bullet(f'<b>{escape(e.label)}</b>: de la pérdida hs, {e.equipment_head_loss_m:.3f} m corresponden a equipos instalados (ablandador, filtro...).', markup=True)
+        for e in detail.segment_evaluations:
             if e.regime.value == 'transicional' or not e.friction_converged:
                 bullet(f'<b>{escape(e.label)}</b>: {escape(e.friction_note)}', markup=True)
 
@@ -441,7 +449,7 @@ def build_calculation_pdf(case, figure=None):
         subheading(f'{section}.3 Balance de alturas')
         bal = [['Desnivel efectivo Δz', f"{case['altura_estatica_m']:.3f}", 'Dato de entrada (sección 3.1)'],
                ['Σ pérdidas por fricción (hf)', f'{sum_hf:.3f}', 'Suma de la tabla anterior'],
-               ['Σ pérdidas en accesorios (hs)', f'{sum_hs:.3f}', 'Suma de la tabla anterior'],
+               ['Σ pérdidas en accesorios y equipos (hs)', f'{sum_hs:.3f}', 'Suma de la tabla anterior' + (f' (equipos: {sum(e.equipment_head_loss_m for e in detail.segment_evaluations):.3f} m)' if any(e.equipment_head_loss_m > 0 for e in detail.segment_evaluations) else '')],
                ['Altura requerida por el sistema', f'{detail.total_head_m:.3f}', 'Δz + Σhf + Σhs']]
         if not no_pump and nominal:
             bal += [['Altura entregada por la bomba', f'{nominal["H (m)"]:.3f}', 'Polinomio de la curva evaluado en Q'],
@@ -458,7 +466,8 @@ def build_calculation_pdf(case, figure=None):
             ['3. Reynolds', f'Re = ρ·v·D/μ = {rho:.1f}·{e0.velocity_m_s:.3f}·{s0.inside_diameter_m:.4f} / {mu:.6g}', _thousands(e0.reynolds)],
             ['4. Factor de fricción', 'Colebrook-White con ε = ' + f'{s0.roughness_mm:g} mm y Re' if e0.regime.value == 'turbulento' else 'Según el régimen (ver 5.1)', f'f = {e0.friction_factor:.5f}'],
             ['5. Fricción', f'hf = f·(L/D)·v²/(2g) = {e0.friction_factor:.5f}·({s0.length_m:g}/{s0.inside_diameter_m:.4f})·{e0.velocity_m_s:.3f}²/(2·9,80665)', f'{e0.friction_head_loss_m:.3f} m'],
-            ['6. Accesorios', ('hs = % · hf' if s0.minor_loss_fraction is not None else 'hs = ΣK·v²/(2g)') + f" (valor del tramo)", f'{e0.minor_head_loss_m:.3f} m'],
+            ['6. Accesorios' + (' y equipos' if s0.equipment else ''), ('hs = % · hf' if s0.minor_loss_fraction is not None else 'hs = ΣK·v²/(2g)')
+             + (f" + K_equipos·v²/(2g) = {s0.equipment_k:,.1f}·{e0.velocity_m_s:.3f}²/(2·9,80665)" if s0.equipment else '') + " (valor del tramo)", f'{e0.minor_head_loss_m:.3f} m'],
         ]
         if not no_pump and nominal:
             eta_p = (_pick(nominal, 'eta bomba (%)') or 0) / 100.0
