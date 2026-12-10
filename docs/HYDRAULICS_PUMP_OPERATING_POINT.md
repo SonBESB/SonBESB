@@ -390,6 +390,26 @@ singulares del tramo, tanto en modo "detallar accesorios" como en modo "% de la 
 * Verificacion: el caso OT-120 con ablandador de 2 m + otras perdidas de 2 m reproduce exactamente los 31,887 m documentados
   (`tests/test_equipment_loss.py`).
 
+## Bomba requerida (modo "Calcular sin bomba")
+
+Cuando esta activo "Calcular sin bomba", el paso 4 muestra ademas la especificacion que debe cumplir cualquier bomba candidata:
+curva del sistema, punto de diseno, partida y corte del presostato, altura maxima a caudal cero, limite de velocidad y una
+curva de bomba REFERENCIAL, mas una tabla de requisitos. Modulos: `core/hydraulics/required_pump.py` (calculo, probado con un
+oraculo hecho a mano) y `ui/bomba_requerida.py` (vista). Basado en el modulo `bomba_requerida.py` del usuario (metodo de su Rev. 0).
+
+Calculo (Q en L/s, H en m): partida = H_sistema(Q_diseno); corte Hb = partida + diferencial; cierre minimo = Hb + 2 m;
+curva referencial H = H0 - k Q^2 con H0 = min(Hb + 6 m, maximo admisible) y k = (H0 - Hd) / Qd^2; caudal en el corte
+Qb = sqrt((H0 - Hb) / k); caudal maximo por velocidad = v_max * A(DI con incrustacion); potencia al eje = rho g Q H / eta.
+Sin presostato (diferencial 0 = variador): H0 = 1,3 Hd y no hay corte.
+
+* **Los numeros 2 m, 6 m y 1,3 son supuestos del metodo del usuario** (constantes `CUT_MARGIN_M`, `REF_CLOSURE_EXTRA_M`, `VSD_REF_FACTOR`),
+  no leyes fisicas, y no fueron validados aqui. La curva azul NO es un modelo comercial.
+* Cambios al integrar el modulo original: (1) el sistema se evalua exacto, no con la funcion interpolada de la app, que repite
+  el ultimo valor fuera de su rango muestreado (2,1 x Q de diseno) y dejaba el grafico plano; (2) el caudal sale del paso 3 en vez de
+  pedirse dos veces; (3) se usa la densidad del fluido (el original fijaba 1000 kg/m3 y g = 9,81); (4) si la altura maxima a caudal
+  cero no supera la de diseno se informa, en vez de calcular una curva con k <= 0; (5) estilo y modo oscuro como el resto de la app.
+* Limite: cubre partida y corte, pero no el volumen del estanque hidroneumatico ni las partidas por hora.
+
 ## Libreria de calculos guardados (Supabase)
 
 Modulo `core/hydraulics/pumping_library.py`. Persiste casos (el mismo

@@ -41,6 +41,7 @@ from core.hydraulics.minor_losses import FITTING_K_DISCREPANCIES, FITTING_K_TABL
 from core.hydraulics.npsh import DEFAULT_NPSH_SAFETY_MARGIN_M, check_npsh, npsh_available
 from core.hydraulics.operating_point import explain_no_intersection, solve_operating_point
 from core.hydraulics.power import compute_power, hydraulic_power_w
+from ui.bomba_requerida import render_bomba_requerida
 from ui.pump_catalog_view import render_catalog_loader, render_catalog_selector, render_loaded_catalog_notice
 from core.hydraulics.pump_comparison import MAX_CANDIDATES, MAX_EXTRA_SPEEDS, PumpCandidate, compare_candidates, lowest_power_index
 from core.hydraulics.pressure_rating import PN_BAR_TABLE, build_shutoff_pressure_profile
@@ -661,6 +662,12 @@ def render_pump_operating_point_tab(dark_mode: bool = False) -> None:
                 file_name="BESB_Piping_curva_demanda.csv", mime="text/csv", key="pump_demand_csv",
                 help="Caudal vs. altura requerida por el sistema, sin depender de una curva de bomba — útil para enviar a proveedores.",
             )
+            if no_pump_mode and design_flow_l_s:
+                # Especificacion de la bomba requerida (curva del sistema EXACTA: la interpolada se aplana fuera de su rango muestreado)
+                render_bomba_requerida(
+                    lambda q_ls: evaluate_system(segments, q_ls / 1000.0, static_head_m, fluid.density_kg_m3, fluid.viscosity_pa_s).total_head_m,
+                    design_flow_l_s, fluid.density_kg_m3, segments[-1].inside_diameter_mm, dark_mode, chart_font_family, text_color,
+                )
             catalog_default_q = (nominal["Q (L/s)"] if nominal else (design_flow_l_s if (no_pump_mode and design_flow_l_s) else 10.0))
             if use_catalogs:
                 catalog_selection_rows = render_catalog_selector(
