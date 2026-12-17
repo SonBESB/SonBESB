@@ -223,6 +223,7 @@ def build_session_state_updates(parsed: dict[str, str], key_prefix: str = "pump"
     if pct is not None:
         updates[f"{key_prefix}_minor_mode_0"] = "Aún no sé los accesorios — estimar como % de la fricción"
         updates[f"{key_prefix}_minor_pct_0"] = pct
+        updates[f"{key_prefix}_minor_in_0"] = "Porcentaje (%)"  # el CSV da un %, no una perdida en metros
         applied.append(f"Pérdidas singulares (Tramo 1) = {pct:g}% de la fricción")
 
     caudal = parse_number_es(canonical.get("caudal_diseno_l_s"))

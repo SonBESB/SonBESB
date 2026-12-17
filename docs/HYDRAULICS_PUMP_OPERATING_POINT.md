@@ -355,6 +355,61 @@ por el fabricante, no una digitalizacion de dibujos (excepto la potencia y la ef
 * Diametros de rodete (Ø): solo los 11 que el catalogo imprime como texto junto a la letra del rodete en el grafico de altura.
 * Los rodetes se identifican por letra (A, B, C, D, S, AR...), tal como en las tablas.
 
+### Perdidas singulares: ingresar metros y convertir a %
+
+En el modo "estimar como % de la friccion" se puede elegir "Tengo la perdida en metros -> convertir a %": se ingresa la perdida
+singular conocida (m.c.a., bar o kPa) y el caudal al que se conoce (L/min, L/s o m3/h), y la app calcula
+
+    fraccion = perdida / hf(Q_ref),   hf = friccion del tramo (Darcy-Weisbach/Colebrook-White) a ese caudal.
+
+* El caudal es indispensable: la friccion del tramo depende del caudal, asi que un numero en metros solo equivale a un % a
+  UN caudal. Verificado con el caso OT-120: 0,00580 m de accesorios sobre hf = 0,05805 m (82 L/min) = 9,99 % (el 10 % original).
+* El % queda fijo en otros caudales. Es una buena aproximacion en regimen turbulento (accesorios y friccion crecen ~Q^2; frente
+  a un accesorio real de K constante la diferencia fue < 12 % en el rango probado) y peor en regimen laminar o de transicion.
+* El boton "Usar este % como valor fijo" copia el % calculado al campo de porcentaje. La perdida inicial es 0: no se asume nada.
+
+## Equipos instalados (ablandador, filtro, medidor): factor K
+
+Cada tramo admite hasta 4 equipos con perdida propia (paso 2, "Equipos instalados en este tramo"). Su perdida se SUMA a las
+singulares del tramo, tanto en modo "detallar accesorios" como en modo "% de la friccion":
+
+    h_equipo = K * v^2 / (2 g),   v = Q / A   (con el diametro interior de ESE tramo)
+
+* **Dos formas de ingresarlo.** (1) El factor K directamente. (2) La perdida de carga que da la ficha del fabricante a un
+  caudal de referencia (m.c.a., bar o kPa; L/min, L/s o m3/h): la app calcula K = 2 g dH A^2 / Q_ref^2. Es la forma habitual,
+  porque un equipo casi nunca trae un K publicado.
+* **Por que el K sale tan grande.** Un ablandador de 2 m a 82 L/min en una tuberia de 96,8 mm da K = 1137, porque la
+  velocidad en la tuberia es solo 0,18 m/s. No es un error: el K de un equipo no es comparable con el de un codo (K ~ 0,3 a 1).
+* **Referencia del K.** Debe estar referido a la velocidad del tramo donde se instala. Si el fabricante lo refirio a otro
+  diametro D', se convierte K = K' (D/D')^4.
+* **Limite.** Se supone perdida proporcional a Q^2. Es una aproximacion valida cerca del caudal de la ficha; un lecho de
+  resina no es puramente cuadratico, asi que lejos de ese caudal la perdida real difiere. La perdida inicial es 0: no se asume
+  ninguna hasta que el usuario la ingresa.
+* `minor_head_loss_m` incluye los equipos (los balances y totales existentes siguen siendo correctos); `equipment_head_loss_m`
+  informa la parte que corresponde a los equipos. El PDF lista cada equipo con su K y desglosa esa parte.
+* Verificacion: el caso OT-120 con ablandador de 2 m + otras perdidas de 2 m reproduce exactamente los 31,887 m documentados
+  (`tests/test_equipment_loss.py`).
+
+## Bomba requerida (modo "Calcular sin bomba")
+
+Cuando esta activo "Calcular sin bomba", el paso 4 muestra ademas la especificacion que debe cumplir cualquier bomba candidata:
+curva del sistema, punto de diseno, partida y corte del presostato, altura maxima a caudal cero, limite de velocidad y una
+curva de bomba REFERENCIAL, mas una tabla de requisitos. Modulos: `core/hydraulics/required_pump.py` (calculo, probado con un
+oraculo hecho a mano) y `ui/bomba_requerida.py` (vista). Basado en el modulo `bomba_requerida.py` del usuario (metodo de su Rev. 0).
+
+Calculo (Q en L/s, H en m): partida = H_sistema(Q_diseno); corte Hb = partida + diferencial; cierre minimo = Hb + 2 m;
+curva referencial H = H0 - k Q^2 con H0 = min(Hb + 6 m, maximo admisible) y k = (H0 - Hd) / Qd^2; caudal en el corte
+Qb = sqrt((H0 - Hb) / k); caudal maximo por velocidad = v_max * A(DI con incrustacion); potencia al eje = rho g Q H / eta.
+Sin presostato (diferencial 0 = variador): H0 = 1,3 Hd y no hay corte.
+
+* **Los numeros 2 m, 6 m y 1,3 son supuestos del metodo del usuario** (constantes `CUT_MARGIN_M`, `REF_CLOSURE_EXTRA_M`, `VSD_REF_FACTOR`),
+  no leyes fisicas, y no fueron validados aqui. La curva azul NO es un modelo comercial.
+* Cambios al integrar el modulo original: (1) el sistema se evalua exacto, no con la funcion interpolada de la app, que repite
+  el ultimo valor fuera de su rango muestreado (2,1 x Q de diseno) y dejaba el grafico plano; (2) el caudal sale del paso 3 en vez de
+  pedirse dos veces; (3) se usa la densidad del fluido (el original fijaba 1000 kg/m3 y g = 9,81); (4) si la altura maxima a caudal
+  cero no supera la de diseno se informa, en vez de calcular una curva con k <= 0; (5) estilo y modo oscuro como el resto de la app.
+* Limite: cubre partida y corte, pero no el volumen del estanque hidroneumatico ni las partidas por hora.
+
 ## Libreria de calculos guardados (Supabase)
 
 Modulo `core/hydraulics/pumping_library.py`. Persiste casos (el mismo
